@@ -1,5 +1,5 @@
-# Netlify build settings. In Netlify, set "Base directory" to `dashlabs`
-# (this file lives there), and everything else is read from here.
+# Netlify build settings: connect the repository in Netlify and everything
+# is read from here (leave "Base directory" empty).
 [build]
   command = "npm test && npm run build && npm run validate"
   publish = "dist"

@@ -148,4 +148,5 @@ Principles that keep it maintainable:
 | `npm run og`            | Re-render each product's share card (the picture in iMessage/WhatsApp/Discord link previews). Run after `thumbs`, or after changing a name, summary, price or photo. |
 | `npm run preview`       | Serve the built `dist/` locally. |
 
-GitHub runs the tests, type check and build on every change to `dashlabs/` (`.github/workflows/dashlabs.yml`).
+GitHub runs the full set of checks (tests, type check, build, HTML, every setup, the customer journeys) on every
+change (`.github/workflows/checks.yml`).

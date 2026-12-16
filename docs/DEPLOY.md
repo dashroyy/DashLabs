@@ -6,8 +6,7 @@ No code changes are needed. Everything is switched on from Netlify's settings.
 
 1. Create an account at [netlify.com](https://www.netlify.com) and choose **Add new site → Import an existing
    project**, then pick this GitHub repository.
-2. Set **Base directory** to `dashlabs`. Leave the rest: the build command and publish folder come from
-   `dashlabs/netlify.toml`.
+2. Leave the settings as they are: the build command and publish folder come from `netlify.toml`.
 3. Deploy. You get an address like `something.netlify.app`. The shop works straight away in **order request** mode
    (orders arrive by email, you invoice by hand).
 4. Your own domain: **Domain management → Add a domain** and follow the DNS steps. Netlify adds HTTPS for free.

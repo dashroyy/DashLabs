@@ -62,7 +62,7 @@ Phone photos straight off the camera are fine: they're resized and compressed au
 
 ## 6. Go live (about 10 minutes, free)
 
-Follow **`docs/DEPLOY.md`**, step 1: connect the repository to Netlify (Base directory `dashlabs`). Then:
+Follow **`docs/DEPLOY.md`**, step 1: connect this repository to Netlify. Then:
 
 - [ ] **Recommended:** step 1b, so order requests arrive straight from the site (no customer email app needed).
 - [ ] Your own domain (optional): Netlify → Domain management.

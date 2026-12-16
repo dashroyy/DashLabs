@@ -25,8 +25,7 @@ export default defineConfig({
   // Netlify provides URL (the site's main address) at build time.
   site: process.env.SITE_URL || process.env.URL || 'http://localhost:4321',
   ...(onNetlify ? { adapter: netlify(), integrations: [paymentRoutes] } : {}),
-  // Pin Vite to this project's tsconfig so it never walks up into the parent
-  // repository's tsconfig while DashLabs lives in a subfolder of another project.
+  // Pin Vite to this project's tsconfig (never one from a folder above it).
   vite: { tsconfig: './tsconfig.json' },
   // Content-Security-Policy on every page: only this site's own scripts and
   // styles run (inline ones are allowed by exact hash, added by Astro at build).
