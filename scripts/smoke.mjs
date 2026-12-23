@@ -164,6 +164,17 @@ await step('tools: estimator, launch lab, design check, place picker, gift finde
   expect((await page.locator('[data-gift-grid] .card-wrap:visible').count()) >= 1, 'gift picks');
 });
 
+await step('reduced motion: one hero printer, and picking a print still works', async () => {
+  const c = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
+  const m = await c.newPage();
+  await m.goto(B + '/');
+  await m.waitForSelector('[data-hero-printer].live');
+  expect(!(await m.isVisible('[data-hero-printer] .poster')), 'the still image is gone once the 3D is drawn');
+  await m.click('[data-job="1"]');
+  await m.waitForFunction(() => document.querySelector('[data-model]').textContent.includes('Pen Launcher'), null, { timeout: 5000 });
+  await c.close();
+});
+
 await step('pinned sections stay on screen while scrolling', async () => {
   await page.goto(B + '/lab/');
   const top = await page.evaluate(() => document.querySelector('.story').getBoundingClientRect().top + scrollY);

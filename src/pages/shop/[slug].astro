@@ -265,6 +265,7 @@ const sourceLabel =
             </p>
           </form>
 
+          {LAB_STATUS.acceptingOrders ? (
           <p class="ships" data-ships data-lead={JSON.stringify(lead)} data-lead-quiet={JSON.stringify([lo, hi])}>
             <span class="live-dot"></span>
             <span>
@@ -272,6 +273,9 @@ const sourceLabel =
               {p.purchase === 'quote' && <span class="muted"> after you approve the preview</span>}
             </span>
           </p>
+          ) : (
+            <p class="ships off"><span>Orders are paused for now. Add it to your cart or save it, and it will be here when I'm back.</span></p>
+          )}
 
           <dl class="specs">
             <div><dt class="tag">Ships in</dt><dd>{lo}–{hi} days</dd></div>
@@ -384,10 +388,11 @@ const sourceLabel =
   import { flyToCart, toast } from '../../lib/fly.ts';
   import { wireSaveButtons } from '../../lib/saved-store.ts';
   import { shipWindow, formatWindow } from '../../lib/shipdate.ts';
+  import { isClosed } from '../../data/lab.ts';
   // real dates for "ships by", from today
   for (const el of document.querySelectorAll<HTMLElement>('[data-ships]')) {
     const when = el.querySelector('[data-ships-when]');
-    if (when) when.textContent = formatWindow(shipWindow(new Date(), JSON.parse(document.documentElement.classList.contains('lab-stale') ? el.dataset.leadQuiet! : el.dataset.lead!)));
+    if (when) when.textContent = formatWindow(shipWindow(new Date(), JSON.parse(document.documentElement.classList.contains('lab-stale') ? el.dataset.leadQuiet! : el.dataset.lead!), isClosed));
   }
   wireSaveButtons();
   // gallery: swap between photos and the 3D model

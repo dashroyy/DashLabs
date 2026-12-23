@@ -5,6 +5,8 @@
 //   email orders (default)         request mode, customer sends from their email
 //   direct delivery                PUBLIC_ORDER_DELIVERY=netlify-form
 //   card checkout                  PUBLIC_CHECKOUT_MODE=stripe
+//   orders paused                  PUBLIC_ORDERS_PAUSED=yes
+//   time off                       PUBLIC_AWAY=2026-12-24..2027-01-03
 //   card checkout on Netlify       + NETLIFY=1: also compiles /api/checkout and the webhook
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
@@ -41,6 +43,24 @@ const MODES = [
       [/Checkout securely/.test(r('cart')), 'cart offers secure checkout'],
       [/By card, at checkout/.test(text(r('faq'))), 'FAQ describes card checkout'],
       [/handled by Stripe/.test(text(r('policies'))), 'policy says Stripe handles payments'],
+    ],
+  },
+  {
+    dir: 'paused',
+    env: { PUBLIC_ORDERS_PAUSED: 'yes' },
+    expect: (r) => [
+      [['', 'shop', 'faq'].every((p) => /Orders are paused for now/.test(text(r(p)))), 'every page says orders are paused'],
+      [!/taking orders/i.test(text(r(''))), 'home page does not claim to take orders'],
+      [/type="submit" disabled/.test(r('cart')) && /type="submit" disabled/.test(r('custom')), 'cart and custom form cannot be sent'],
+      [!/Order today, ships/.test(text(r('shop/pen-launcher'))), 'product page promises no ship date'],
+    ],
+  },
+  {
+    dir: 'away',
+    env: { PUBLIC_AWAY: '2026-12-24..2027-01-03' },
+    expect: (r) => [
+      [/data-away-show="2026-12-17"/.test(r('')) && /data-away-until="2027-01-03"/.test(r('')), 'announced from a week before to the last day'],
+      [/The lab is closed Thu 24 Dec – Sun 3 Jan/.test(text(r(''))), 'notice names the dates'],
     ],
   },
 ];

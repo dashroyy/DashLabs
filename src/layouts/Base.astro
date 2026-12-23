@@ -19,7 +19,8 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { SITE, ORDER_DELIVERY, CHECKOUT_MODE } from '../data/site.ts';
 import { pageColor } from '../data/nav.ts';
-import { LAB_STATUS, STALE_AFTER_DAYS } from '../data/lab.ts';
+import { LAB_STATUS, STALE_AFTER_DAYS, announceFrom } from '../data/lab.ts';
+import LabNotice from '../components/LabNotice.astro';
 
 interface Props {
   cta?: boolean; // the "got an idea?" band above the footer (off on pages that are already the destination)
@@ -46,7 +47,7 @@ const tone = pageColor(Astro.url.pathname);
 ---
 
 <!doctype html>
-<html lang="en" style={`--tone:${tone}`} data-lab-updated={LAB_STATUS.updated} data-lab-stale-days={STALE_AFTER_DAYS}>
+<html lang="en" style={`--tone:${tone}`} data-lab-updated={LAB_STATUS.updated} data-lab-stale-days={STALE_AFTER_DAYS} data-away-show={LAB_STATUS.away ? announceFrom(LAB_STATUS.away) : undefined} data-away-until={LAB_STATUS.away?.until}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -78,6 +79,9 @@ const tone = pageColor(Astro.url.pathname);
       (function (h) {
         var t = Date.parse(h.dataset.labUpdated + 'T12:00:00Z');
         if (!(Date.now() - t <= Number(h.dataset.labStaleDays) * 86400000)) h.classList.add('lab-stale');
+        // Time off: announced from a week before until the last day (visitor's own date)
+        var n = new Date(), day = new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        if (h.dataset.awayUntil && day >= h.dataset.awayShow && day <= h.dataset.awayUntil) h.classList.add('lab-away');
       })(document.documentElement);
       try {
         if (localStorage.getItem('dashlabs-motion') === 'off') document.documentElement.classList.add('motion-off');
@@ -97,6 +101,7 @@ const tone = pageColor(Astro.url.pathname);
     </noscript>
     <Header />
     <main id="main">
+      <LabNotice />
       <slot />
     </main>
     {

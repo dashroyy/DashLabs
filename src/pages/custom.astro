@@ -4,6 +4,7 @@ import StlQuote from '../components/StlQuote.astro';
 import { PRODUCTS } from '../data/catalog.ts';
 import { SITE, ORDER_DELIVERY, PROMISES } from '../data/site.ts';
 import { money } from '../lib/money.ts';
+import { LAB_STATUS } from '../data/lab.ts';
 import { priceFor } from '../data/catalog.ts';
 
 const quoteable = PRODUCTS.filter((p) => p.purchase === 'quote');
@@ -82,7 +83,8 @@ const quoteable = PRODUCTS.filter((p) => p.purchase === 'quote');
           <input id="budget" name="budget" type="text" placeholder="e.g. around $60" />
         </div>
         <input type="hidden" name="options" value="" />
-        <button class="btn btn--primary btn--block" type="submit">Send request</button>
+        {!LAB_STATUS.acceptingOrders && <p class="paused" id="paused">Requests are paused for now. What you write here is kept on this device until I'm back.</p>}
+        <button class="btn btn--primary btn--block" type="submit" disabled={!LAB_STATUS.acceptingOrders} aria-describedby={LAB_STATUS.acceptingOrders ? undefined : 'paused'}>Send request</button>
         <p class="muted small">
           {
             ORDER_DELIVERY === 'netlify-form'

@@ -8,6 +8,7 @@ import LabStatus from '../components/LabStatus.astro';
 import { PRODUCTS, CATEGORIES, productById } from '../data/catalog.ts';
 import { GUIDES } from '../data/guides.ts';
 import { LAB_STATUS, leadTimeDays } from '../data/lab.ts';
+import { SITE } from '../data/site.ts';
 import { MATERIALS } from '../data/materials.ts';
 import { money } from '../lib/money.ts';
 import { thumbSrc } from '../data/thumbs.ts';
@@ -17,12 +18,15 @@ const launcher = productById('orig-pen-launcher')!;
 const [lo, hi] = leadTimeDays(LAB_STATUS.queuedJobs, LAB_STATUS.printers);
 const firstOf = (id: string) => PRODUCTS.find((p) => p.category === id)!;
 
+const [ulo, uhi] = SITE.defaultLeadTimeDays; // the usual turnaround, once the queue is out of date
+const open = LAB_STATUS.acceptingOrders;
 const ticker = [
-  `${LAB_STATUS.queuedJobs} jobs in the queue`,
-  `Ships in ${lo}–${hi} days`,
-  ...MATERIALS.map((m) => `${m.name} · ${m.short}`),
-  'Preview before every custom print',
-  'Printed layer by layer',
+  { t: `${LAB_STATUS.queuedJobs} jobs in the queue`, only: 'live-only' },
+  { t: `Ships in ${lo}–${hi} days`, only: 'live-only' },
+  { t: `Usually ships in ${ulo}–${uhi} days`, only: 'stale-only' },
+  ...MATERIALS.map((m) => ({ t: `${m.name} · ${m.short}`, only: '' })),
+  { t: 'Preview before every custom print', only: '' },
+  { t: 'Printed layer by layer', only: '' },
 ];
 ---
 
@@ -31,7 +35,7 @@ const ticker = [
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="dot"></span>Printers online · taking orders</p>
+        <p class="kicker"><span class="dot"></span>{open ? 'Printers online · taking orders' : 'Orders paused · back soon'}</p>
         <h1 class="hero-title x3d">Ideas,<br />printed <span class="hot">layer</span><br />by layer.</h1>
         <p class="lede">
           Custom figurines of the people and pets you love, business cards people actually keep, and original gadgets
@@ -42,7 +46,7 @@ const ticker = [
           <a class="btn" href="/custom/">Start a custom order</a>
         </div>
         <dl class="specs">
-          <div><dt>Ships in</dt><dd>{lo}–{hi} days</dd></div>
+          <div><dt>Ships in</dt><dd><span class="live-only">{lo}–{hi} days</span><span class="stale-only">{ulo}–{uhi} days</span></dd></div>
           <div><dt>Materials</dt><dd>{MATERIALS.length} filaments</dd></div>
           <div><dt>Custom work</dt><dd>3D preview first</dd></div>
         </dl>
@@ -57,7 +61,7 @@ const ticker = [
   <div class="ticker-clip">
     <div class="ticker" aria-hidden="true">
       <div class="track">
-        {[0, 1].map(() => ticker.map((t) => <span>{t}<i /></span>))}
+        {[0, 1].map(() => ticker.map((x) => <span class={x.only || undefined}>{x.t}<i /></span>))}
       </div>
     </div>
   </div>

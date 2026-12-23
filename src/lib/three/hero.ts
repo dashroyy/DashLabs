@@ -210,7 +210,7 @@ export function mountHero(canvas: HTMLCanvasElement, onStatus?: (s: HeroStatus) 
   let clock = 0;
   let statusAt = 0;
 
-  function frame(dt: number) {
+  function frame(dt: number, report = false) {
     clock += dt;
     phaseT += dt;
     let cut = 99;
@@ -299,7 +299,7 @@ export function mountHero(canvas: HTMLCanvasElement, onStatus?: (s: HeroStatus) 
     camera.position.set(Math.sin(orbit) * 6.6, 3.0 - camY * 0.5, Math.cos(orbit) * 6.6);
     camera.lookAt(0, 0.85, 0);
 
-    if (onStatus && clock - statusAt > 0.1) {
+    if (onStatus && (report || clock - statusAt > 0.1)) {
       statusAt = clock;
       const layers = Math.round(height / LAYER_H);
       onStatus({
@@ -319,7 +319,7 @@ export function mountHero(canvas: HTMLCanvasElement, onStatus?: (s: HeroStatus) 
     phase = 'done';
     phaseT = 0.5;
     spin = 0.6;
-    frame(0);
+    frame(0, true); // the page swaps out its still image, and updates the readout, on this report
   };
 
   let visible = true;

@@ -171,6 +171,12 @@
   display: none !important;
 }
 
+/* live lab figures, and what replaces them once the status is out of date */
+:root:not(.lab-stale) .stale-only,
+.lab-stale .live-only {
+  display: none !important;
+}
+
 html {
   overflow-x: clip; /* extruded shadows and tilted bands never widen the page */
   -webkit-text-size-adjust: 100%;
@@ -969,6 +975,11 @@ html.motion-off::view-transition-new(*) {
   flex-wrap: wrap;
   gap: 10px;
   justify-content: flex-end;
+}
+.paused {
+  margin: 0 0 12px;
+  color: var(--warn);
+  font-size: 0.92rem;
 }
 .dl-send .s-note {
   margin: 0 0 14px;

@@ -5,6 +5,7 @@
 // once PUBLIC_CHECKOUT_MODE=stripe is set too. See docs/DEPLOY.md.
 // The browser only sends ids, options and quantities;
 // every price is recomputed here from the catalog.
+import { LAB_STATUS } from '../../data/lab.ts';
 import type { APIRoute } from 'astro';
 import { buildOrder, type CartLine } from '../../lib/order.ts';
 import { createCheckoutSession } from '../../lib/stripe.ts';
@@ -18,6 +19,8 @@ export const POST: APIRoute = async ({ request, url }) => {
   const env = (k: string) => (import.meta.env[k] as string | undefined) ?? (globalThis as { process?: { env: Record<string, string> } }).process?.env[k];
   const key = env('STRIPE_SECRET_KEY');
   if (!key) return Response.json({ error: 'Online checkout is not configured yet.' }, { status: 503 });
+
+  if (!LAB_STATUS.acceptingOrders) return Response.json({ error: 'Orders are paused for now. Your cart stays here until I’m back.' }, { status: 503 });
 
   let body: { cart?: unknown; customer?: Record<string, unknown>; extras?: Record<string, unknown> };
   try {

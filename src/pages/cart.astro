@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { CHECKOUT_MODE, GIFT_WRAP_PRICE, GIFT_NOTE_MAX, ORDER_DELIVERY } from '../data/site.ts';
 import { money } from '../lib/money.ts';
+import { LAB_STATUS } from '../data/lab.ts';
 import ProductCard from '../components/ProductCard.astro';
 import { PRODUCTS } from '../data/catalog.ts';
 ---
@@ -39,7 +40,7 @@ import { PRODUCTS } from '../data/catalog.ts';
           <a class="keep" href="/shop/">← Keep shopping</a>
         </div>
 
-        <aside class="summary panel">
+        <aside class="summary panel" aria-label="Order summary">
           <h2 class="tag">Summary</h2>
           <dl>
             <div class="gift-row" data-gift-row hidden><dt>Gift wrap</dt><dd>{money(GIFT_WRAP_PRICE)}</dd></div>
@@ -75,7 +76,8 @@ import { PRODUCTS } from '../data/catalog.ts';
               <label for="notes">Notes (optional)</label>
               <textarea id="notes" name="notes" rows="3" placeholder="Shipping country, deadline…"></textarea>
             </div>
-            <button class="btn btn--primary btn--block" type="submit">
+            {!LAB_STATUS.acceptingOrders && <p class="paused" id="paused">Orders are paused for now. Your cart stays here until I'm back.</p>}
+            <button class="btn btn--primary btn--block" type="submit" disabled={!LAB_STATUS.acceptingOrders} aria-describedby={LAB_STATUS.acceptingOrders ? undefined : 'paused'}>
               {CHECKOUT_MODE === 'stripe' ? 'Checkout securely' : 'Send order request'}
             </button>
             <p class="error" data-error role="alert" hidden></p>
@@ -101,7 +103,7 @@ import { PRODUCTS } from '../data/catalog.ts';
   import { startCheckout } from '../lib/checkout.ts';
   import { sendRequest } from '../lib/send.ts';
   import { shipWindow, formatWindow, slower } from '../lib/shipdate.ts';
-  import { LAB_STATUS, leadTimeDays } from '../data/lab.ts';
+  import { LAB_STATUS, leadTimeDays, isClosed } from '../data/lab.ts';
   import { SITE, ORDER_DELIVERY } from '../data/site.ts';
   import { addToCart, clearCart } from '../lib/cart-store.ts';
   import { money } from '../lib/money.ts';
@@ -132,7 +134,7 @@ import { PRODUCTS } from '../data/catalog.ts';
     // the live queue adds to it, unless the lab status is out of date (then: usual turnaround)
     let lead: [number, number] = document.documentElement.classList.contains('lab-stale') ? SITE.defaultLeadTimeDays : leadTimeDays(LAB_STATUS.queuedJobs, LAB_STATUS.printers);
     for (const l of order.lines) lead = slower(lead, productById(l.productId)?.leadTimeDays ?? SITE.defaultLeadTimeDays);
-    $('[data-cart-ships]').textContent = formatWindow(shipWindow(new Date(), lead));
+    $('[data-cart-ships]').textContent = LAB_STATUS.acceptingOrders ? formatWindow(shipWindow(new Date(), lead, isClosed)) : 'Paused';
 
     // Price each stored line on its own so the index stays usable for editing.
     list.innerHTML = cart

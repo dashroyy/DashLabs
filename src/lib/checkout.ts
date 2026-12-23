@@ -8,6 +8,7 @@
 //   prices) to /api/checkout, which re-prices it with buildOrder(), creates a
 //   Stripe Checkout Session with invoice creation on, and returns its URL.
 
+import { LAB_STATUS } from '../data/lab.ts';
 import { CHECKOUT_MODE, SITE } from '../data/site.ts';
 import { buildOrder, type CartLine, type Order, type OrderExtras } from './order.ts';
 import { money } from './money.ts';
@@ -25,6 +26,7 @@ export type CheckoutResult =
 
 export async function startCheckout(cart: CartLine[], customer: Customer, extras: OrderExtras = {}): Promise<CheckoutResult> {
   const order = buildOrder(cart, undefined, undefined, extras);
+  if (!LAB_STATUS.acceptingOrders) return { kind: 'error', message: 'Orders are paused for now. Your cart stays here until I’m back.' };
   if (order.lines.length === 0) return { kind: 'error', message: 'Your cart is empty.' };
 
   if (CHECKOUT_MODE === 'stripe') {

@@ -76,5 +76,7 @@ Follow **`docs/DEPLOY.md`**, step 1: connect this repository to Netlify. Then:
   making details.
 - **Reviews and customer photos:** add real ones, with permission, as they come in: `src/data/reviews.ts`, photos in
   `src/photos/gallery/`.
+- **Pausing or time off:** `src/data/lab.ts` (`acceptingOrders`, `away`), or Netlify's settings from your phone: see
+  "Pause orders" and "Take time off" in the README.
 - **Keep the queue fresh:** update `src/data/lab.ts` when things change.
 - **Now and then:** `npm audit` for dependency updates; `npm run verify` before publishing changes.

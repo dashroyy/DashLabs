@@ -36,6 +36,8 @@ in Markdown) and **`src/photos/`**. Edit, save, and the dev server updates.
 | Write the maker's note (About)     | `src/writing/maker-note.md`            | Plain text under the `---` lines; set `draft: false` when done. Optional photo in `src/photos/about/`. |
 | Add a build-log entry (Lab)        | `src/writing/build-log/` (see the README there) | One Markdown file per project: date, title, a few lines, optional photos in `src/photos/build-log/`. |
 | Update the queue / printers        | `src/data/lab.ts`                      | Drives the header pill, home board and "ships by" dates. Change `updated` too: after 3 weeks without an update the site stops showing the queue as live. |
+| Pause orders                       | `src/data/lab.ts` → `acceptingOrders: false`, or in Netlify `PUBLIC_ORDERS_PAUSED` = `yes` and redeploy | A notice on every page; the cart, custom form and card checkout stop sending. Carts are kept. |
+| Take time off                      | `src/data/lab.ts` → `away`, or in Netlify `PUBLIC_AWAY` = `2026-12-24..2027-01-03` and redeploy | Orders stay open. Announced from a week before, ship dates skip those days, and it clears itself afterwards. |
 | Add a customer review              | `src/data/reviews.ts`                  | Real reviews only, with permission. Example inside. |
 | Add a customer-print photo         | `src/photos/gallery/` + `src/data/reviews.ts` | The gallery on /lab/ appears once there's one. |
 | Change contact email, gift wrap, shipping countries | `src/data/site.ts`    | |
@@ -138,7 +140,7 @@ Principles that keep it maintainable:
 | `npm run dev`           | Local site at http://localhost:4321 with live reload. |
 | `npm test`              | Unit tests (catalog rules, pricing, cart, Stripe, STL, tools). |
 | `npm run build`         | Build the static site into `dist/`. |
-| `npm run smoke`         | Drive the built site like a customer: 15 journeys, every link, phone widths, in a real browser (first time: `npx playwright install chromium`). CI runs it too. |
+| `npm run smoke`         | Drive the built site like a customer: 16 journeys, every link, phone widths, in a real browser (first time: `npx playwright install chromium`). CI runs it too. |
 | `npm run check`         | Everything before publishing: tests, type check, build and HTML validation. Stops at the first problem. |
 | `npm run check:modes`   | Builds and checks every setup you can switch on (direct delivery, card checkout, the Netlify payment routes). CI runs it too. |
 | `npm run preview:bundle` | After a build: a copy in `.preview/` that works from any folder, for showing the site without its own domain. |

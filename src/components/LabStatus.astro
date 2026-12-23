@@ -98,13 +98,6 @@ const LABEL = { printing: 'Printing', idle: 'Ready for your job', maintenance: '
     background: var(--warn);
     box-shadow: 0 0 10px var(--warn);
   }
-  .stale-only,
-  :global(.lab-stale) .live-only {
-    display: none;
-  }
-  :global(.lab-stale) .stale-only {
-    display: revert;
-  }
   :global(.lab-stale) .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -1,0 +1,50 @@
+---
+// A strip at the top of every page while orders are paused, or around time off
+// (src/data/lab.ts). Time off is dated, so it appears and goes by itself: the
+// pre-paint script in Base adds .lab-away on the right days.
+import { LAB_STATUS as S, dayOf } from '../data/lab.ts';
+import { formatWindow } from '../lib/shipdate.ts';
+---
+
+{
+  !S.acceptingOrders ? (
+    <aside class="lab-notice" aria-label="Orders paused">
+      <p><strong>Orders are paused for now.</strong> Have a look around: your cart and saved items will be here when I'm back.</p>
+    </aside>
+  ) : (
+    S.away && (
+      <aside class="lab-notice away" aria-label="Time off">
+        <p>
+          <strong>The lab is closed {formatWindow([dayOf(S.away.from), dayOf(S.away.until)])}.</strong> You can still order. The ship
+          dates you see already allow for it, and replies may be slower.
+        </p>
+      </aside>
+    )
+  )
+}
+
+<style>
+  .lab-notice {
+    padding: 11px var(--gutter);
+    border-bottom: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+    background: color-mix(in srgb, var(--warn) 11%, var(--ink-2));
+    color: var(--text);
+    font-size: 0.92rem;
+    text-align: center;
+  }
+  .lab-notice p {
+    margin: 0 auto;
+    max-width: 900px;
+  }
+  .away {
+    display: none;
+  }
+  :global(.lab-away) .away {
+    display: block;
+  }
+  @media print {
+    .lab-notice {
+      display: none !important;
+    }
+  }
+</style>
