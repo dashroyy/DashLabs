@@ -331,7 +331,8 @@ const inShop = path.startsWith('/shop');
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 9px 14px;
+    white-space: nowrap; /* "The lab" stays on one line */
+    padding: 9px clamp(8px, 1vw, 14px);
     border-radius: 10px;
     border: 0;
     background: none;
