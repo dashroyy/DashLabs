@@ -1,12 +1,18 @@
 // End-to-end smoke test of the built site: the journeys a customer takes.
 //   npm run build && npm run smoke
-// Needs Playwright (`npx playwright install chromium`). Exits non-zero on any failure.
+//   BROWSER=webkit npm run smoke     Safari's engine (iPhones); BROWSER=firefox too
+// Needs the browser once: `npx playwright install chromium` (or webkit, firefox).
+// Exits non-zero on any failure. CI runs all three.
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const playwright = createRequire(import.meta.url)('playwright');
+const ENGINE = process.env.BROWSER || 'chromium';
+// a phone in every engine (Firefox has no mobile mode, so there it is just phone-sized)
+const { isMobile, ...phoneSized } = playwright.devices['iPhone 13'];
+const PHONE = ENGINE === 'firefox' ? phoneSized : { ...phoneSized, isMobile };
 const PORT = 4392;
 const B = `http://localhost:${PORT}`;
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', woff2: 'font/woff2', webp: 'image/webp', png: 'image/png', xml: 'application/xml', txt: 'text/plain', webmanifest: 'application/manifest+json' };
@@ -25,14 +31,17 @@ async function step(name, fn) {
     console.log(`  ok    ${name}`);
   } catch (e) {
     failed++;
-    console.log(`  FAIL  ${name}\n        ${String(e.message).split('\n')[0]}`);
+    const why = String(e.message).split('\n')[0];
+    console.log(`  FAIL  ${name}\n        ${why}`);
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=${ENGINE}: ${name}::${why}`);
   }
 }
 const expect = (cond, msg) => {
   if (!cond) throw new Error(msg);
 };
 
-const browser = await chromium.launch();
+console.log(`Journeys in ${ENGINE}`);
+const browser = await playwright[ENGINE].launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => {
@@ -217,7 +226,7 @@ await step('keyboard: Shop menu and phone menu can be used without a mouse', asy
   expect(await page.evaluate(() => !!document.activeElement.closest('[data-mega]')), 'focus moves into the Shop menu');
   await page.keyboard.press('Escape');
   expect(await page.evaluate(() => document.activeElement.matches('[data-mega-btn]')), 'Esc returns focus to Shop');
-  const m = await browser.newPage({ ...devices['iPhone 13'] });
+  const m = await browser.newPage(PHONE);
   await m.goto(B + '/');
   await m.focus('[data-burger]');
   await m.keyboard.press('Enter');
@@ -230,7 +239,7 @@ await step('keyboard: Shop menu and phone menu can be used without a mouse', asy
 });
 
 await step('phone: no page scrolls sideways', async () => {
-  const m = await browser.newPage({ ...devices['iPhone 13'] });
+  const m = await browser.newPage(PHONE);
   for (const p of [...PAGES, '/shop/pen-launcher/', '/learn/pricing/', '/learn/materials/']) {
     await m.goto(B + p);
     const over = await m.evaluate(() => document.documentElement.scrollWidth - innerWidth);

@@ -1,0 +1,35 @@
+# Photographs the site in the engines behind Safari, Firefox and Chrome.
+# Run it by hand: Actions → Screens → Run workflow. The pictures are attached
+# to the finished run, under "Artifacts", for a week.
+name: Screens
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, firefox, chromium]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run screens
+        env:
+          BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: screens-${{ matrix.browser }}
+          path: screens/
+          retention-days: 7

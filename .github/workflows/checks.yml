@@ -1,6 +1,7 @@
 # Checks the site on every change: tests, type check, build, HTML, every
-# switchable setup, and the customer journeys in a real browser. It never
-# deploys anything (Netlify does that from the main branch).
+# switchable setup, and the customer journeys in the engines behind Chrome,
+# Firefox and Safari (iPhones). It never deploys anything (Netlify does that
+# from the main branch).
 name: Checks
 
 on:
@@ -25,5 +26,24 @@ jobs:
       - run: npm run build
       - run: npm run validate
       - run: npm run check:modes
-      - run: npx playwright install --with-deps chromium
+
+  journeys:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    # trial: the two new engines report without failing the run yet
+    continue-on-error: ${{ matrix.browser != 'chromium' }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run smoke
+        env:
+          BROWSER: ${{ matrix.browser }}

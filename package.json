@@ -12,6 +12,7 @@
     "thumbs": "node scripts/render-thumbs.mjs",
     "og": "node scripts/render-og.ts",
     "smoke": "node scripts/smoke.mjs",
+    "screens": "node scripts/screens.mjs",
     "validate": "html-validate \"dist/**/*.html\"",
     "typecheck": "astro sync && tsc --noEmit -p .",
     "check": "npm test && npm run typecheck && astro build && npm run validate && echo \"All checks passed\"",
