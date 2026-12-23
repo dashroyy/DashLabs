@@ -62,7 +62,7 @@ export async function sendRequest(o: SendOptions & { onSent: NonNullable<SendOpt
 
 export function showSendDialog(o: SendOptions) {
   const d = newDialog();
-  const mailto = `mailto:${o.to}?subject=${encodeURIComponent(o.subject)}&body=${encodeURIComponent(o.text)}`;
+  const mailto = `mailto:${o.to}?subject=${encodeURIComponent(o.subject)}&body=${encodeURIComponent(o.text.replace(/\r?\n/g, '\r\n'))}`; // (line breaks as the mailto standard asks)
   d.innerHTML = `
     <div class="s-head"><span class="live-dot"></span><b>${esc(o.title)}</b>${o.reference ? `<span class="s-ref">${esc(o.reference)}</span>` : ''}</div>
     <p class="s-lead">${esc(o.lead)}</p>${o.note ? `<p class="s-note" role="alert">${esc(o.note)}</p>` : ''}

@@ -51,6 +51,7 @@ const tone = pageColor(Astro.url.pathname);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="format-detection" content="telephone=no" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -169,7 +170,7 @@ const tone = pageColor(Astro.url.pathname);
         who = JSON.parse(localStorage.getItem(WHO) || '{}');
       } catch {}
       document.querySelectorAll<HTMLInputElement>('form input[autocomplete="name"], form input[autocomplete="email"]').forEach((input) => {
-        const key = input.autocomplete;
+        const key = input.getAttribute('autocomplete')!; // (the property is empty in Firefox)
         if (!input.value && typeof who[key] === 'string') input.value = who[key];
         input.addEventListener('input', () => {
           who[key] = input.value.trim().slice(0, 200);

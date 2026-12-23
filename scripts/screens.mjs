@@ -32,7 +32,8 @@ const VIEWS = {
 };
 
 mkdirSync('screens', { recursive: true });
-const browser = await playwright[ENGINE].launch();
+// Firefox needs asking to draw 3D without a graphics card
+const browser = await playwright[ENGINE].launch(ENGINE === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true } } : {});
 await Promise.all(
   Object.entries(VIEWS).map(async ([view, options]) => {
     const context = await browser.newContext(options);

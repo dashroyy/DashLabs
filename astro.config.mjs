@@ -22,11 +22,20 @@ const paymentRoutes = {
 };
 
 export default defineConfig({
+  // Astro 7's default ('jsx') drops the space where a line of text ends right before {a value} or
+  // <strong>bold words</strong>, which glues words together. This keeps it, as plain HTML would.
+  compressHTML: true,
   // Netlify provides URL (the site's main address) at build time.
   site: process.env.SITE_URL || process.env.URL || 'http://localhost:4321',
   ...(onNetlify ? { adapter: netlify(), integrations: [paymentRoutes] } : {}),
-  // Pin Vite to this project's tsconfig (never one from a folder above it).
-  vite: { tsconfig: './tsconfig.json' },
+  vite: {
+    // Pin Vite to this project's tsconfig (never one from a folder above it).
+    tsconfig: './tsconfig.json',
+    // Browsers from spring 2023 on. Without this list Astro assumes the very newest ones, and the CSS
+    // shrinker then removes the -webkit- versions Safari needs (or keeps only those). With it, write
+    // the plain property and the build adds what older browsers need.
+    build: { target: ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'] },
+  },
   // Content-Security-Policy on every page: only this site's own scripts and
   // styles run (inline ones are allowed by exact hash, added by Astro at build).
   // Inline style="" attributes are allowed for the per-item colour variables.

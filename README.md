@@ -140,7 +140,9 @@ Principles that keep it maintainable:
 | `npm run dev`           | Local site at http://localhost:4321 with live reload. |
 | `npm test`              | Unit tests (catalog rules, pricing, cart, Stripe, STL, tools). |
 | `npm run build`         | Build the static site into `dist/`. |
-| `npm run smoke`         | Drive the built site like a customer: 16 journeys, every link, phone widths, in a real browser (first time: `npx playwright install chromium`). CI runs it too. |
+| `npm run smoke`         | Drive the built site like a customer: 18 journeys, every link, phone widths, in a real browser (first time: `npx playwright install chromium`). `BROWSER=webkit` (Safari, iPhones) or `BROWSER=firefox` runs them there; CI runs all three. |
+| `npm run compare`       | Draws 13 pages at three sizes in Chrome and in Safari's engine (`BROWSER=firefox` for Firefox) and lists what differs, in words. |
+| `npm run screens`       | Pictures of the main pages, phone and desktop, in `screens/`. GitHub can make both for you: Actions → Screens → Run workflow. |
 | `npm run check`         | Everything before publishing: tests, type check, build and HTML validation. Stops at the first problem. |
 | `npm run check:modes`   | Builds and checks every setup you can switch on (direct delivery, card checkout, the Netlify payment routes). CI runs it too. |
 | `npm run preview:bundle` | After a build: a copy in `.preview/` that works from any folder, for showing the site without its own domain. |
@@ -151,5 +153,5 @@ Principles that keep it maintainable:
 | `npm run og`            | Re-render each product's share card (the picture in iMessage/WhatsApp/Discord link previews). Run after `thumbs`, or after changing a name, summary, price or photo. |
 | `npm run preview`       | Serve the built `dist/` locally. |
 
-GitHub runs the full set of checks (tests, type check, build, HTML, every setup, the customer journeys) on every
-change (`.github/workflows/checks.yml`).
+GitHub runs the full set of checks (tests, type check, build, HTML, every setup, and the customer journeys in the
+engines behind Chrome, Firefox and Safari) on every change (`.github/workflows/checks.yml`).

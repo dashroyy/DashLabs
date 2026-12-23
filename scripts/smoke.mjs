@@ -41,7 +41,8 @@ const expect = (cond, msg) => {
 };
 
 console.log(`Journeys in ${ENGINE}`);
-const browser = await playwright[ENGINE].launch();
+// Firefox needs asking to draw 3D without a graphics card
+const browser = await playwright[ENGINE].launch(ENGINE === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true } } : {});
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => {
@@ -49,6 +50,33 @@ page.on('pageerror', (e) => {
   if (/Transition was aborted/.test(e.message)) return;
   errors.push(`${page.url()}: ${e.message}`);
 });
+
+/** Runs in the page: words from two pieces of text that touch on screen ("The" + bold "side view" → "Theside view"). */
+function gluedWords() {
+  const texts = [];
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode())
+    if (n.data.trim() && n.parentElement.checkVisibility() && !n.parentElement.closest('script, style, svg')) texts.push(n);
+  const box = (n, i) => {
+    const r = document.createRange();
+    r.setStart(n, i);
+    r.setEnd(n, i + 1);
+    return r.getClientRects()[0];
+  };
+  const found = [];
+  texts.forEach((b, i) => {
+    const a = texts[i - 1];
+    // inside one piece of text: a word straight into a price
+    for (const m of b.data.matchAll(/[a-z]{2,}[$£€]\d/g)) found.push(b.data.slice(Math.max(0, m.index - 12), m.index + 12));
+    if (!a || !/[\p{L}\p{N},.;:!?)]$/u.test(a.data) || !/^[\p{L}\p{N}$£€(]/u.test(b.data)) return;
+    const [p, q] = [box(a, a.data.length - 1), box(b, 0)];
+    if (!p || !q) return;
+    const sameLine = Math.abs(p.top + p.bottom - q.top - q.bottom) < Math.max(p.height, q.height);
+    if (a.data.endsWith('Dash') && b.data.startsWith('Labs')) return; // the logo
+    if (sameLine && q.left >= p.left - 1 && q.left - p.right < 1.5) found.push(`${a.data.slice(-14)}|${b.data.slice(0, 14)}`);
+  });
+  return found;
+}
 
 const PAGES = ['/', '/shop/', '/custom/', '/gifts/', '/lab/', '/learn/', '/faq/', '/policies/', '/about/', '/cart/', '/saved/'];
 await step('every main page loads with a title and one h1', async () => {
@@ -60,9 +88,11 @@ await step('every main page loads with a title and one h1', async () => {
   }
 });
 
+const glued = []; // found while visiting every page below
 await step('every internal link on every page resolves', async () => {
   const seen = new Set();
   const queue = [...PAGES];
+  glued.length = 0;
   while (queue.length) {
     const p = queue.shift();
     if (seen.has(p)) continue;
@@ -70,9 +100,33 @@ await step('every internal link on every page resolves', async () => {
     const r = await page.goto(B + p);
     expect(r.status() === 200, `broken link: ${p}`);
     const links = await page.evaluate(() => [...document.querySelectorAll('a[href^="/"]')].map((a) => new URL(a.href).pathname));
+    glued.push(...(await page.evaluate(gluedWords)).map((g) => `${p} ${g}`));
     for (const l of links) if (!seen.has(l) && !l.startsWith('/api/')) queue.push(l);
   }
   expect(seen.size > 20, `only crawled ${seen.size} pages`);
+});
+
+await step('no words run together', async () => expect(glued.length === 0, glued.slice(0, 5).join(' | ')));
+
+await step('Shop menu: opens on hover, a click keeps it open, the next click closes it; a finger opens it', async () => {
+  await page.goto(B + '/faq/');
+  const open = () => page.evaluate(() => document.querySelector('[data-topbar]').classList.contains('mega-open'));
+  await page.hover('[data-mega-btn]');
+  expect(await open(), 'hover');
+  await page.click('[data-mega-btn]');
+  expect(await open(), 'first click after hovering');
+  await page.click('[data-mega-btn]');
+  expect(!(await open()), 'second click');
+  await page.mouse.move(5, 500);
+  await page.waitForTimeout(250);
+  // touch-screen laptop: the finger "enters" and clicks in one go
+  await page.evaluate(() => {
+    const b = document.querySelector('[data-mega-btn]');
+    b.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'touch' }));
+    b.click();
+  });
+  expect(await open(), 'finger');
+  expect((await page.evaluate(() => { const s = getComputedStyle(document.querySelector('[data-topbar]')); return s.backdropFilter || s.webkitBackdropFilter; })).includes('blur'), 'the top bar blurs what is behind it');
 });
 
 await step('shop: filter, sort and quick add', async () => {

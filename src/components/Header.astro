@@ -208,12 +208,15 @@ const inShop = path.startsWith('/shop');
   const btn = document.querySelector<HTMLButtonElement>('[data-mega-btn]')!;
   const mega = document.querySelector<HTMLElement>('[data-mega]')!;
   let closeT = 0;
+  let byHover = false; // opened by the mouse passing over, not by a click
   const setMega = (open: boolean) => {
     topbar.classList.toggle('mega-open', open);
     btn.setAttribute('aria-expanded', String(open));
   };
   btn.addEventListener('click', (e) => {
-    const open = !topbar.classList.contains('mega-open');
+    // the mouse has already opened it on its way in: that first click must not close it again
+    const open = byHover || !topbar.classList.contains('mega-open');
+    byHover = false;
     setMega(open);
     // opened from the keyboard (Enter/Space give detail 0): take focus into the menu
     if (open && e.detail === 0) mega.querySelector<HTMLElement>('a')?.focus();
@@ -225,8 +228,17 @@ const inShop = path.startsWith('/shop');
   });
   if (matchMedia('(hover: hover)').matches) {
     for (const el of [btn, mega]) {
-      el.addEventListener('pointerenter', () => (clearTimeout(closeT), setMega(true)));
-      el.addEventListener('pointerleave', () => (closeT = window.setTimeout(() => setMega(false), 180)));
+      // (a finger on a touch-screen laptop also "enters": leave that to the click)
+      el.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return;
+        clearTimeout(closeT);
+        if (!topbar.classList.contains('mega-open')) byHover = true;
+        setMega(true);
+      });
+      el.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'touch') return;
+        closeT = window.setTimeout(() => ((byHover = false), setMega(false)), 180);
+      });
     }
   }
   document.addEventListener('click', (e) => !topbar.contains(e.target as Node) && setMega(false));
@@ -287,7 +299,6 @@ const inShop = path.startsWith('/shop');
   :global(.menu-open) .topbar {
     background: var(--bar);
     backdrop-filter: blur(14px) saturate(1.3);
-    -webkit-backdrop-filter: blur(14px) saturate(1.3);
     border-bottom-color: var(--line);
   }
   .bar {
@@ -509,7 +520,6 @@ const inShop = path.startsWith('/shop');
     top: 100%;
     background: var(--overlay-solid);
     backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--line-2);
     clip-path: inset(0 0 100% 0);
     visibility: hidden;
@@ -623,7 +633,6 @@ const inShop = path.startsWith('/shop');
     padding: 18px var(--gutter) 40px;
     background: var(--overlay-solid);
     backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
     visibility: hidden;
     opacity: 0;
     transition:
