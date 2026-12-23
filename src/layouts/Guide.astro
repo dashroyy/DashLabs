@@ -70,10 +70,17 @@ const shareCard = existsSync(`public/og/learn-${guide.slug}.jpg`) ? `/og/learn-$
     gap: 5px;
   }
   .steps a {
+    position: relative;
     width: 22px;
     height: 6px;
     border-radius: 6px;
     background: var(--panel-3);
+  }
+  /* the dots are 6px tall; the area you can tap is not */
+  .steps a::after {
+    content: '';
+    position: absolute;
+    inset: -15px -2.5px;
   }
   .steps a.here {
     background: var(--tone);

@@ -141,7 +141,8 @@ await step('product: choices are kept in the address and restored from a shared 
 
 await step('forms remember the name and email typed earlier', async () => {
   await page.goto(B + '/custom/');
-  expect((await page.inputValue('#rname')) === 'Test' && (await page.inputValue('#remail')) === 'test@example.com', 'prefilled from the cart form');
+  const [name, email, kept] = await page.evaluate(() => [document.querySelector('#rname').value, document.querySelector('#remail').value, localStorage.getItem('dashlabs.customer.v1')]);
+  expect(name === 'Test' && email === 'test@example.com', `prefilled from the cart form (name "${name}", email "${email}", remembered ${kept})`);
 });
 
 await step('custom: quote product pre-fills the request form', async () => {
@@ -177,6 +178,11 @@ await step('reduced motion: one hero printer, and picking a print still works', 
   const c = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
   const m = await c.newPage();
   await m.goto(B + '/');
+  if (!(await m.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) {
+    // a browser without 3D (Firefox on GitHub's machines): the drawing takes over
+    expect((await m.isVisible('[data-hero-printer] [data-fallback]')) && !(await m.isVisible('[data-hero-printer] .poster')), 'without 3D, one drawing is shown');
+    return c.close();
+  }
   await m.waitForSelector('[data-hero-printer].live');
   expect(!(await m.isVisible('[data-hero-printer] .poster')), 'the still image is gone once the 3D is drawn');
   await m.click('[data-job="1"]');

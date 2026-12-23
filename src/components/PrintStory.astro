@@ -124,6 +124,7 @@ const STEPS = [
     position: sticky;
     top: var(--nav-h);
     height: calc(100vh - var(--nav-h));
+    height: calc(100svh - var(--nav-h)); /* phones: the part the browser's toolbar never covers */
     display: grid;
     grid-template-columns: 1.1fr 1fr;
     gap: clamp(20px, 4vw, 56px);

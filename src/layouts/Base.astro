@@ -171,7 +171,7 @@ const tone = pageColor(Astro.url.pathname);
       document.querySelectorAll<HTMLInputElement>('form input[autocomplete="name"], form input[autocomplete="email"]').forEach((input) => {
         const key = input.autocomplete;
         if (!input.value && typeof who[key] === 'string') input.value = who[key];
-        input.addEventListener('change', () => {
+        input.addEventListener('input', () => {
           who[key] = input.value.trim().slice(0, 200);
           try {
             localStorage.setItem(WHO, JSON.stringify(who));

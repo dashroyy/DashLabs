@@ -1,6 +1,7 @@
-# Photographs the site in the engines behind Safari, Firefox and Chrome.
-# Run it by hand: Actions → Screens → Run workflow. The pictures are attached
-# to the finished run, under "Artifacts", for a week.
+# What does the site look like in Safari and Firefox? Run it by hand after a
+# visual change: Actions → Screens → Run workflow. Each finished run has
+#   - a written list of what differs from Chrome (on the run's summary page)
+#   - pictures of the main pages, phone and desktop ("Artifacts", kept a week)
 name: Screens
 
 on:
@@ -15,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [webkit, firefox, chromium]
+        browser: [webkit, firefox]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -24,7 +25,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright install --with-deps chromium ${{ matrix.browser }}
+      - run: npm run compare
+        env:
+          BROWSER: ${{ matrix.browser }}
       - run: npm run screens
         env:
           BROWSER: ${{ matrix.browser }}

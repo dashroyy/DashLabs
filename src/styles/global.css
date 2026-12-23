@@ -506,6 +506,12 @@ main {
 .head p {
   margin: 0;
 }
+/* small links get a finger-sized tap area; the negative margin keeps the layout as it was */
+.head > a:not(.btn),
+.crumbs > a:not(.cat-chip) {
+  padding-block: 12px;
+  margin-block: -12px;
+}
 .head > a:not(.btn) {
   font: 600 0.85rem var(--font);
   color: var(--text-3);
@@ -547,7 +553,8 @@ textarea {
   border: 1px solid var(--line-2);
   background: var(--ink-2);
   color: var(--white);
-  font: 500 0.95rem var(--font);
+  /* never under 16px: an iPhone zooms the whole page when a smaller field is tapped */
+  font: 500 1rem var(--font);
 }
 textarea {
   min-height: 120px;
@@ -962,6 +969,11 @@ html.motion-off::view-transition-new(*) {
   margin-top: 6px;
   font: 400 0.82rem/1.5 var(--mono);
   resize: vertical;
+}
+@media (pointer: coarse) {
+  .dl-send textarea {
+    font-size: 1rem; /* see the note on text fields */
+  }
 }
 .dl-send .s-foot {
   display: flex;
