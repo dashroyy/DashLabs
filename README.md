@@ -141,6 +141,7 @@ Principles that keep it maintainable:
 | `npm run smoke`         | Drive the built site like a customer: 15 journeys, every link, phone widths, in a real browser (first time: `npx playwright install chromium`). CI runs it too. |
 | `npm run check`         | Everything before publishing: tests, type check, build and HTML validation. Stops at the first problem. |
 | `npm run check:modes`   | Builds and checks every setup you can switch on (direct delivery, card checkout, the Netlify payment routes). CI runs it too. |
+| `npm run preview:bundle` | After a build: a copy in `.preview/` that works from any folder, for showing the site without its own domain. |
 | `npm run verify`        | `check`, `check:modes` and the customer journeys. The full pre-publish run. |
 | `npm run validate`      | Check every built page's HTML (run after `npm run build`; CI runs it too). |
 | `npm run launch-check`  | List remaining placeholders. `-- --strict` fails while any must-fix item remains. |

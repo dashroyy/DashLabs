@@ -7,3 +7,4 @@ dist/
 .netlify/
 dist-thumbs/
 .modes/
+.preview/

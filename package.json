@@ -16,6 +16,7 @@
     "typecheck": "astro sync && tsc --noEmit -p .",
     "check": "npm test && npm run typecheck && astro build && npm run validate && echo \"All checks passed\"",
     "verify": "npm run check && npm run check:modes && npm run smoke",
+    "preview:bundle": "node scripts/preview-bundle.mjs",
     "check:modes": "node scripts/check-modes.mjs",
     "launch-check": "node scripts/launch-check.ts"
   },
