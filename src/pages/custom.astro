@@ -319,7 +319,7 @@ const priced = quoteable.filter((p) => p.options.length);
 
 <style>
   .top {
-    padding-top: clamp(40px, 6vw, 72px);
+    padding-top: var(--page-top);
   }
   .label-row {
     display: flex;
@@ -437,6 +437,7 @@ const priced = quoteable.filter((p) => p.options.length);
   tbody th {
     font-weight: 600;
     color: var(--text);
+    text-wrap: balance; /* "Medium / (≈10 cm)", not "Medium (≈10 / cm)" */
   }
   td {
     font: 600 0.95rem var(--mono);

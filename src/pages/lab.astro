@@ -83,7 +83,7 @@ const log = buildLog();
 
 <style>
   .top {
-    padding-top: clamp(40px, 6vw, 72px);
+    padding-top: var(--page-top);
     padding-bottom: 32px;
   }
   .originals {
@@ -177,6 +177,11 @@ const log = buildLog();
     .log li {
       grid-template-columns: 1fr;
       gap: 6px;
+    }
+  }
+  @media (max-width: 35em) {
+    .pitch {
+      grid-column: 1 / -1;
     }
   }
 </style>

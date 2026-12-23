@@ -114,8 +114,23 @@ const socials = Object.entries(SITE.social).filter(([, url]) => url);
     }
   }
   @media (max-width: 51.25em) {
+    .site-footer {
+      padding-top: 44px;
+    }
     .cols {
       grid-template-columns: 1fr 1fr;
+      margin-top: 30px;
+    }
+    /* the longest list in two columns */
+    .cols nav[aria-label='Info'] {
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+    nav[aria-label='Info'] .tag {
+      grid-column: 1 / -1;
+    }
+    .legal {
+      margin-top: 32px;
     }
     .cols nav[aria-label='Contact'] {
       grid-column: 1 / -1; /* room for the email address on one line */

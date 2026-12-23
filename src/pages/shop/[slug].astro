@@ -351,7 +351,7 @@ const sourceLabel =
   <div class="buybar" data-buybar aria-hidden="true">
     <div>
       <b>{p.name}</b>
-      <span data-buybar-price>{money(p.price)}</span>
+      <span>{p.purchase === 'quote' && <small>from </small>}<span data-buybar-price>{money(p.price)}</span></span>
     </div>
     <button type="button" class="btn btn--primary" data-buybar-btn tabindex="-1">{p.purchase === 'quote' ? 'Request a quote' : 'Add to cart'}</button>
   </div>
@@ -367,7 +367,7 @@ const sourceLabel =
       <section class="section more">
         <div class="wrap">
           <h2 class="h-rule" data-print>{relatedTitle}</h2>
-          <div class="grid">
+          <div class="grid strip">
             {related.map((r) => (
               <ProductCard product={r} />
             ))}
@@ -808,6 +808,10 @@ const sourceLabel =
     .buybar span {
       font: 700 0.95rem var(--display);
       color: var(--hot);
+    }
+    .buybar small {
+      font: 500 0.8rem var(--font);
+      color: var(--text-3);
     }
     .buybar .btn {
       flex: none;

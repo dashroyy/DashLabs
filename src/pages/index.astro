@@ -112,7 +112,7 @@ const ticker = [
         <h2 class="h-rule">Off the print bed</h2>
         <a href="/shop/">Shop everything →</a>
       </div>
-      <div class="grid">{FEATURED.map((p) => <ProductCard product={p} />)}</div>
+      <div class="grid strip">{FEATURED.map((p) => <ProductCard product={p} />)}</div>
     </div>
   </section>
 
@@ -175,7 +175,7 @@ const ticker = [
         <h2 class="h-rule">Know before you order</h2>
         <a href="/learn/">All guides →</a>
       </div>
-      <div class="learn">
+      <div class="learn strip">
         {
           GUIDES.map((g, i) => (
             <a class="guide" href={`/learn/${g.slug}/`} data-tilt data-print>
@@ -220,9 +220,6 @@ const ticker = [
     animation: rise 0.9s 0.12s cubic-bezier(0.2, 1, 0.3, 1) both;
   }
   .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
     margin-top: 28px;
   }
   .specs {
@@ -245,7 +242,7 @@ const ticker = [
   }
   .hero-stage {
     position: relative;
-    padding-bottom: 70px; /* room for the pick-the-next-print chips */
+    min-width: 0;
   }
   .hero-stage::before {
     /* glow under the printer */
@@ -482,11 +479,13 @@ const ticker = [
     margin: 0;
   }
 
-  /* learn */
-  .learn {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 22px;
+  /* learn (on phones: a .strip) */
+  @media (min-width: 35.01em) {
+    .learn {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
   }
   .guide {
     position: relative;
@@ -525,7 +524,7 @@ const ticker = [
     padding-right: 84px;
   }
   @media (max-width: 35em) {
-    /* one column: the title already sits below the number */
+    /* the title already sits below the number */
     .guide h3 {
       padding-right: 0;
     }
@@ -546,29 +545,148 @@ const ticker = [
     }
   }
   @media (max-width: 56.25em) {
-    .hero-grid,
     .spot {
       grid-template-columns: 1fr;
     }
-    .hero-stage {
-      max-width: 520px;
-      margin-inline: auto;
-      width: 100%;
-      padding-bottom: 104px;
-    }
-    .timeline,
-    .learn {
+    .timeline {
       grid-template-columns: 1fr 1fr;
     }
     .timeline::after {
       display: none;
     }
   }
-  @media (max-width: 35em) {
-    .cats,
-    .timeline,
+  @media (min-width: 35.01em) and (max-width: 56.25em) {
     .learn {
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 35em) {
+    /* categories two by two: picture, name and how many */
+    .cats {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.25rem, 40%)), 1fr));
+      gap: 18px 16px;
+    }
+    .cat:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+    .cat-txt {
+      padding: 0 13px 14px;
+    }
+    .cat-txt h3 {
+      margin: 5px 0 0;
+      font-size: 0.95rem;
+    }
+    .cat-txt p {
+      display: none;
+    }
+    /* the steps: number beside the text, joined by a line going down */
+    .timeline {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 22px;
+    }
+    .timeline::after {
+      display: block;
+      left: 29px;
+      right: auto;
+      top: 10px;
+      bottom: 40px;
+      width: 3px;
+      height: auto;
+      background: linear-gradient(var(--hot), var(--uv), var(--mint), var(--pink));
+    }
+    .timeline li {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr);
+      column-gap: 18px;
+    }
+    .timeline .n {
+      grid-row: 1 / span 2;
+      margin: 0;
+    }
+  }
+  /* Phones: headline, printer, buttons, and then the words. All but the words fit the first screen. */
+  @media (max-width: 43.75em) {
+    .hero {
+      padding-top: 10px;
+    }
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    .hero-copy {
+      display: contents;
+    }
+    .hero .kicker {
+      justify-self: start;
+      margin-bottom: 12px;
+    }
+    .hero-title {
+      position: relative;
+      z-index: 1;
+      margin-bottom: 0;
+      pointer-events: none; /* the printer behind it can still be touched */
+    }
+    .hero-stage {
+      order: 1;
+      margin-top: -3.4rem; /* the empty top of the printer goes behind the headline */
+    }
+    .hero .actions {
+      order: 2;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .hero .actions .btn {
+      flex: 1 1 auto;
+      padding-inline: 12px;
+    }
+    .hero .lede {
+      order: 3;
+      margin-top: 22px;
+    }
+    .specs {
+      order: 4;
+      justify-content: space-between;
+      gap: 14px 12px;
+      margin-top: 22px;
+    }
+    .specs dd {
+      font-size: 0.86rem;
+    }
+  }
+  /* A phone with very large text: the headline is too tall to share its place */
+  @media (max-width: 17.5em) {
+    .hero-stage {
+      margin-top: 14px;
+    }
+  }
+  /* A phone held sideways: the same, side by side */
+  @media (min-width: 43.76em) and (max-height: 31em) {
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .hero-title {
+      font-size: 2.4rem;
+      margin-bottom: 0;
+    }
+    .hero .actions {
+      order: 1;
+      margin-top: 18px;
+    }
+    .hero .lede {
+      order: 2;
+      margin-top: 22px;
+    }
+    .specs {
+      order: 3;
+      margin-top: 22px;
+    }
+    .hero-stage {
+      justify-self: center;
+      width: min(100%, max(220px, 80vh));
+      width: min(100%, max(220px, 80svh));
+      align-self: start;
     }
   }
 </style>

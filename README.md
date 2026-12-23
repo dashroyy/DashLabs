@@ -38,6 +38,7 @@ in Markdown) and **`src/photos/`**. Edit, save, and the dev server updates.
 | Update the queue / printers        | `src/data/lab.ts`                      | Drives the header pill, home board and "ships by" dates. Change `updated` too: after 3 weeks without an update the site stops showing the queue as live. |
 | Pause orders                       | `src/data/lab.ts` → `acceptingOrders: false`, or in Netlify `PUBLIC_ORDERS_PAUSED` = `yes` and redeploy | A notice on every page; the cart, custom form and card checkout stop sending. Carts are kept. |
 | Take time off                      | `src/data/lab.ts` → `away`, or in Netlify `PUBLIC_AWAY` = `2026-12-24..2027-01-03` and redeploy | Orders stay open. Announced from a week before, ship dates skip those days, and it clears itself afterwards. |
+| Public holidays                    | `src/data/lab.ts` → `HOLIDAYS`         | Ship dates skip them every year. Christmas Day and New Year's Day are in; add your country's others. |
 | Add a customer review              | `src/data/reviews.ts`                  | Real reviews only, with permission. Example inside. |
 | Add a customer-print photo         | `src/photos/gallery/` + `src/data/reviews.ts` | The gallery on /lab/ appears once there's one. |
 | Change contact email, gift wrap, shipping countries, currency | `src/data/site.ts` | |
@@ -143,7 +144,7 @@ Principles that keep it maintainable:
 | `npm run dev`           | Local site at http://localhost:4321 with live reload. |
 | `npm test`              | Unit tests (catalog rules, pricing, cart, Stripe, STL, tools). |
 | `npm run build`         | Build the static site into `dist/`. |
-| `npm run smoke`         | Drive the built site like a customer: 28 journeys, every link, phone widths, in a real browser (first time: `npx playwright install chromium`). `BROWSER=webkit` (Safari, iPhones) or `BROWSER=firefox` runs them there; CI runs all three. |
+| `npm run smoke`         | Drive the built site like a customer: 29 journeys, every link, phone widths, in a real browser (first time: `npx playwright install chromium`). `BROWSER=webkit` (Safari, iPhones) or `BROWSER=firefox` runs them there; CI runs all three. |
 | `npm run smoke:checkout` | The card-payment journey with Stripe switched on and played by the test: no keys, no money. |
 | `npm run compare`       | Draws the main pages at three sizes in Chrome and in Safari's engine (`BROWSER=firefox` for Firefox) and lists what differs, in words. |
 | `npm run screens`       | Pictures of the main pages, phone and desktop, in `screens/`. GitHub can make both for you: Actions → Screens → Run workflow. |

@@ -5,45 +5,48 @@ import { HERO_JOBS, HERO_STILL } from '../data/hero.ts';
 // first frame, and for good where 3D can't run.
 const still = existsSync(`public${HERO_STILL}`) && process.env.THUMBS !== 'off';
 const swatch = (c: string) => (c === 'rainbow' ? 'conic-gradient(#ff5c7a,#ffd84d,#3dffc5,#2f7dff,#9b6bff,#ff5c7a)' : c);
+const label = 'A 3D printer printing models layer by layer';
 // The hero printer: a live Three.js scene printing models layer by layer, with
 // a slicer-style readout.
 ---
 
 <div class="hero-printer" data-hero-printer>
-  {
-    still ? (
-      <img class="still" src={HERO_STILL} alt="" width="1240" height="1240" fetchpriority="high" decoding="async" />
-    ) : (
-      <svg class="still drawn" viewBox="0 0 200 160" aria-hidden="true"><rect x="20" y="120" width="160" height="8" rx="2" fill="#2a2540"></rect>{
-        Array.from({ length: 10 }, (_, i) => <rect x={70 - i} y={112 - i * 8} width={60 + i * 2} height="7" rx="2" fill={i % 2 ? '#ffab2e' : '#ffc766'} />)
-      }</svg>
-    )
-  }
-  <canvas data-canvas aria-label="A 3D printer printing models layer by layer" role="img"></canvas>
-  <div class="hud" aria-hidden="true">
-    <div class="hud-top">
-      <span class="chip"><span class="live-dot"></span><span data-phase>Printing</span></span>
-      <span class="chip mono" data-temp>215°C</span>
-    </div>
-    <div class="hud-bottom">
-      <div>
-        <span class="k">Now printing</span>
-        <span class="v" data-model>{HERO_JOBS[0].name}</span>
+  <div class="machine">
+    {
+      still ? (
+        <img class="still" src={HERO_STILL} alt={label} width="1240" height="1240" fetchpriority="high" decoding="async" />
+      ) : (
+        <svg class="still drawn" viewBox="0 0 200 160" role="img" aria-label={label}><rect x="20" y="120" width="160" height="8" rx="2" fill="#2a2540"></rect>{
+          Array.from({ length: 10 }, (_, i) => <rect x={70 - i} y={112 - i * 8} width={60 + i * 2} height="7" rx="2" fill={i % 2 ? '#ffab2e' : '#ffc766'} />)
+        }</svg>
+      )
+    }
+    <canvas data-canvas aria-label={label} role="img"></canvas>
+    <div class="hud" aria-hidden="true">
+      <div class="hud-top">
+        <span class="chip"><span class="live-dot"></span><span data-phase>Printing</span></span>
+        <span class="chip mono" data-temp>215°C</span>
       </div>
-      <div class="right">
-        <span class="k">Layer</span>
-        <span class="v mono"><span data-layer>052</span>/<span data-layers>077</span></span>
+      <div class="hud-bottom">
+        <div>
+          <span class="k">Now printing</span>
+          <span class="v" data-model>{HERO_JOBS[0].name}</span>
+        </div>
+        <div class="right">
+          <span class="k">Layer</span>
+          <span class="v mono"><span data-layer>052</span>/<span data-layers>077</span></span>
+        </div>
+        <div class="progress"><i data-progress style="transform:scaleX(0.68)"></i></div>
       </div>
-      <div class="progress"><i data-progress style="transform:scaleX(0.68)"></i></div>
     </div>
+    <button type="button" class="play-live" data-play-live>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"></path></svg>
+      Play live 3D
+    </button>
   </div>
-  <button type="button" class="play-live" data-play-live>
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"></path></svg>
-    Play live 3D
-  </button>
-  <div class="queue-pick" data-pick hidden>
-    <span class="tag">Pick the next print</span>
-    <div class="chips">
+  <div class:list={['queue-pick', { solo: HERO_JOBS.length < 2 }]}>
+    <span class="tag" aria-hidden="true">Pick the next print</span>
+    <div class="chips" role="group" aria-label="Pick the next print">
       {
         HERO_JOBS.map((q, i) => (
           <button type="button" data-job={i} data-shape={q.shape} data-color={q.color} aria-pressed={i === 0 ? 'true' : 'false'}>
@@ -110,7 +113,7 @@ const swatch = (c: string) => (c === 'rainbow' ? 'conic-gradient(#ff5c7a,#ffd84d
             hero.printNow(Number(b.dataset.job));
           }),
         );
-        $('[data-pick]').hidden = jobs.length < 2;
+        el.classList.add('ready');
       }, noLoad);
       const whenIdle = () => ('requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 1200 }) : setTimeout(start, 300));
       if (document.readyState === 'complete') whenIdle();
@@ -121,17 +124,28 @@ const swatch = (c: string) => (c === 'rainbow' ? 'conic-gradient(#ff5c7a,#ffd84d
 
 <style>
   .hero-printer {
-    position: relative;
-    aspect-ratio: 1 / 1;
     width: 100%;
     max-width: 620px;
     margin-inline: auto;
   }
+  .machine {
+    position: relative;
+    aspect-ratio: 1 / 1;
+  }
+  /* one printer at a time: the still until the live one has drawn its first frame.
+     Swapped instantly, because fading one over the other would show two at once. */
   canvas {
     position: relative;
     width: 100%;
     height: 100%;
+    visibility: hidden;
     cursor: grab;
+  }
+  .live canvas {
+    visibility: visible;
+  }
+  .live .still {
+    display: none;
   }
   .still {
     position: absolute;
@@ -152,6 +166,7 @@ const swatch = (c: string) => (c === 'rainbow' ? 'conic-gradient(#ff5c7a,#ffd84d
     align-items: center;
     gap: 8px;
     padding: 10px 16px;
+    white-space: nowrap;
     border-radius: 999px;
     border: 1px solid var(--hot);
     background: var(--overlay);
@@ -162,13 +177,6 @@ const swatch = (c: string) => (c === 'rainbow' ? 'conic-gradient(#ff5c7a,#ffd84d
   }
   .resting .play-live {
     display: inline-flex;
-  }
-  .resting canvas {
-    visibility: hidden;
-  }
-  /* swap instantly: fading one printer over another would show two at once */
-  .live .still {
-    display: none;
   }
   .hud {
     position: absolute;
@@ -253,14 +261,17 @@ const swatch = (c: string) => (c === 'rainbow' ? 'conic-gradient(#ff5c7a,#ffd84d
     box-shadow: 0 0 12px var(--hot);
   }
   .queue-pick {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
-    margin-top: 6px;
     display: grid;
     gap: 8px;
     justify-items: center;
+    margin-top: 6px;
+    visibility: hidden; /* until the 3D has loaded; its place is kept, so nothing below moves */
+  }
+  .ready .queue-pick {
+    visibility: visible;
+  }
+  .queue-pick.solo {
+    display: none;
   }
   .chips {
     display: flex;
@@ -297,5 +308,76 @@ const swatch = (c: string) => (c === 'rainbow' ? 'conic-gradient(#ff5c7a,#ffd84d
     width: 10px;
     height: 10px;
     border-radius: 50%;
+  }
+  @media (max-width: 43.75em), (max-height: 31em) {
+    /* a small printer: less in front of it */
+    .hud {
+      justify-content: flex-end;
+      padding: 0;
+    }
+    .hud-top,
+    .k {
+      display: none; /* one line says it all, and on a phone the headline runs over the top */
+    }
+    .hud-bottom {
+      gap: 6px 16px;
+      padding: 7px 12px 9px;
+      border-radius: 12px;
+    }
+    .v,
+    .v.mono {
+      font-size: min(0.95rem, 5.4vmin);
+    }
+    .progress {
+      height: 4px;
+    }
+    /* a round button beside the print instead of a label across it */
+    .play-live {
+      left: auto;
+      right: 0;
+      top: 40%;
+      transform: none;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      padding: 0;
+      font-size: 0;
+    }
+  }
+  @media (max-width: 43.75em) {
+    /* phones: as large as fits, with the headline above it and the buttons below it all on the first screen */
+    .machine {
+      width: min(100%, max(220px, 100vh - 20.5rem));
+      width: min(100%, max(220px, 100svh - 20.5rem));
+      margin-inline: auto;
+    }
+    /* one row to swipe */
+    .queue-pick {
+      justify-items: stretch;
+      margin-top: 10px;
+    }
+    .queue-pick .tag {
+      display: none;
+    }
+    .chips {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      gap: 8px;
+      margin-inline: calc(-1 * var(--gutter));
+      padding: 3px var(--gutter);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .chips button {
+      flex: none;
+      padding: 9px 13px;
+      font-size: 0.8rem;
+    }
+  }
+  @media (max-width: 17.5em) {
+    /* a phone with very large text */
+    .machine {
+      width: 100%;
+    }
   }
 </style>

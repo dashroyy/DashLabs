@@ -479,6 +479,48 @@ await step('keyboard: Shop menu and phone menu can be used without a mouse', asy
   await m.close();
 });
 
+await step('phone: headline, one printer and both buttons on the first screen; products two by two; filters and gift ideas come into view', async () => {
+  const c = await browser.newContext(PHONE);
+  const m = await c.newPage();
+  // the most printers seen at once, from the first paint until well after the 3D has replaced the picture
+  await m.addInitScript(() => {
+    window.most = 0;
+    const seen = { checkVisibilityCSS: true, visibilityProperty: true };
+    const look = () => {
+      window.most = Math.max(window.most, [...document.querySelectorAll('[data-hero-printer] :is(.still, canvas)')].filter((e) => e.checkVisibility(seen)).length);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await m.goto(B + '/');
+  await m.waitForSelector('[data-hero-printer].live', { timeout: 8000 }).catch(() => {}); // (never, in a browser without 3D)
+  await m.waitForTimeout(400);
+  expect((await m.evaluate(() => window.most)) === 1, 'there was a moment with no printer, or with two on top of each other');
+  for (const part of ['.hero-title', '[data-hero-printer] .machine', '.hero .actions']) {
+    const { top, bottom } = await m.locator(part).evaluate((e) => e.getBoundingClientRect().toJSON());
+    expect(top >= 0 && bottom <= PHONE.viewport.height, `${part} is not on the first screen (${Math.round(top)} to ${Math.round(bottom)} px)`);
+  }
+
+  await m.goto(B + '/shop/');
+  const [a, b] = await m.$$eval('.grid .card-wrap', (cards) => cards.map((e) => e.getBoundingClientRect().toJSON()));
+  if (b) expect(a.top === b.top && b.left >= a.right, 'the first two products are not side by side');
+  await m.locator('[data-filter]').last().evaluate((e) => e.click());
+  const inRow = await m.locator('[data-filter]').last().evaluate((e) => {
+    const chip = e.getBoundingClientRect();
+    const row = e.parentElement.getBoundingClientRect();
+    return chip.left >= row.left && chip.right <= row.right;
+  });
+  expect(inRow, 'the chosen filter is out of sight');
+
+  await m.goto(B + '/gifts/');
+  await m.click('a[href="#picks"]');
+  await m.waitForFunction(() => {
+    const { top } = document.querySelector('#picks').getBoundingClientRect();
+    return top >= 0 && top < innerHeight / 2;
+  });
+  await c.close();
+});
+
 await step('phone: no page scrolls sideways', async () => {
   const m = await browser.newPage(PHONE);
   for (const p of [...PAGES, ...PRODUCTS.map((x) => `/shop/${x.slug}/`), ...GUIDES.map((g) => `/learn/${g.slug}/`)]) {

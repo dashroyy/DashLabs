@@ -62,7 +62,7 @@ const { compact = false } = Astro.props;
 <script>
   import { launch, trajectory, bestAngle, type LaunchInput } from '../lib/launcher.ts';
 
-  const W = 400, H = 220, PAD = { l: 34, r: 12, t: 12, b: 26 };
+  const W = 400, H = 220, PAD = { l: 34, r: 12, t: 12, b: 28 };
 
   for (const root of document.querySelectorAll<HTMLElement>('[data-launchlab]')) {
     const form = root.querySelector<HTMLFormElement>('[data-form]')!;
@@ -94,10 +94,12 @@ const { compact = false } = Astro.props;
       const Y = (y: number) => H - PAD.b - y * s;
       const path = (p: [number, number][]) => p.map(([x, y], k) => `${k ? 'L' : 'M'}${X(x).toFixed(1)} ${Y(y).toFixed(1)}`).join('');
       const step = xMax > 12 ? 5 : xMax > 5 ? 2 : 1;
+      // the pen's own distance is written on the axis too, and takes the place of a number that is too near
+      const row = (x: number, words: string, cls = '') => `<text x="${x.toFixed(1)}" y="${H - 7}" text-anchor="middle"${cls}>${words}</text>`;
       let ticks = '';
       for (let m = 0; m <= xMax; m += step) {
-        ticks += `<line x1="${X(m)}" y1="${Y(0)}" x2="${X(m)}" y2="${Y(0) + 4}" stroke="var(--text-3)"/>` +
-          `<text x="${X(m)}" y="${H - 8}" text-anchor="middle">${m} m</text>`;
+        ticks += `<line x1="${X(m)}" y1="${Y(0)}" x2="${X(m)}" y2="${Y(0) + 4}" stroke="var(--text-3)"/>`;
+        if (Math.abs(X(m) - X(r.range)) > 50) ticks += row(X(m), `${m} m`);
       }
       svg.innerHTML = desc +
         `<line x1="${PAD.l}" y1="${Y(0)}" x2="${W - PAD.r}" y2="${Y(0)}" stroke="var(--line-2)"/>` + ticks +
@@ -105,7 +107,7 @@ const { compact = false } = Astro.props;
         (best !== i.angleDeg ? `<path d="${path(ghost)}" fill="none" stroke="var(--text-3)" stroke-dasharray="3 4"/>` : '') +
         `<path d="${path(pts)}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>` +
         `<circle cx="${X(r.range)}" cy="${Y(0)}" r="4" fill="var(--accent)"/>` +
-        `<text x="${Math.min(X(r.range), W - PAD.r - 4)}" y="${Y(0) - 12}" text-anchor="end" style="fill:var(--accent)">${r.range.toFixed(2)} m</text>`;
+        row(X(r.range), `${r.range.toFixed(2)} m`, ' class="here"');
 
       $('[data-angle-val]').textContent = `${i.angleDeg}°`;
       $('[data-draw-val]').textContent = `${i.drawMm} mm`;
@@ -127,9 +129,21 @@ const { compact = false } = Astro.props;
     border: 1px solid var(--line);
     border-radius: var(--r-sm);
   }
+  .calc-out {
+    container-type: inline-size;
+  }
   .plot :global(text) {
     font: 500 10px var(--mono);
     fill: var(--text-3);
+  }
+  .plot :global(.here) {
+    font-weight: 700;
+    fill: var(--accent);
+  }
+  @container (max-width: 30em) {
+    .plot :global(text) {
+      font-size: 14px;
+    }
   }
   [hidden] {
     display: none;

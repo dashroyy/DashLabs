@@ -48,6 +48,9 @@ export const LAB_STATUS = {
   note: 'Custom figurine slots open for this month.',
 };
 
+/** Days that nothing ships, every year (MM-DD). Add the fixed public holidays of your own country. */
+export const HOLIDAYS = ['12-25', '01-01'];
+
 /** After this many days without an update, the site stops showing the queue as live. */
 export const STALE_AFTER_DAYS = 21;
 
@@ -59,8 +62,9 @@ export function isStale(updated: string, now: Date, days = STALE_AFTER_DAYS): bo
 
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-/** Whether the lab is closed on a given day. */
-export const isClosed = (d: Date, away: Away | null = LAB_STATUS.away): boolean => !!away && localDay(d) >= away.from && localDay(d) <= away.until;
+/** Whether the lab is closed on a given day: a public holiday, or time off. */
+export const isClosed = (d: Date, away: Away | null = LAB_STATUS.away, holidays = HOLIDAYS): boolean =>
+  holidays.includes(localDay(d).slice(5)) || (!!away && localDay(d) >= away.from && localDay(d) <= away.until);
 
 /** A YYYY-MM-DD as a local date (midday, so no time zone moves it). */
 export const dayOf = (iso: string): Date => {

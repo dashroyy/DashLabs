@@ -25,6 +25,8 @@ export default defineConfig({
   // Astro 7's default ('jsx') drops the space where a line of text ends right before {a value} or
   // <strong>bold words</strong>, which glues words together. This keeps it, as plain HTML would.
   compressHTML: true,
+  // The notes and logs contain no program code, so there is nothing to colour in.
+  markdown: { syntaxHighlight: false },
   // Netlify provides URL (the site's main address) at build time.
   site: process.env.SITE_URL || process.env.URL || 'http://localhost:4321',
   ...(onNetlify ? { adapter: netlify(), integrations: [paymentRoutes] } : {}),

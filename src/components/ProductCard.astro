@@ -29,7 +29,7 @@ const quick = p.purchase === 'cart' && !p.personalise?.required;
     <div class="media" data-thumb={image || thumb ? undefined : ''} data-shape={p.art.shape} data-color={filament}>
       {
         image ? (
-          <ProductPhoto photo={image} alt={p.name} class="card-photo" widths={[360, 640, 900, 1200]} sizes="(max-width: 560px) 100vw, (max-width: 1080px) 50vw, 25vw" />
+          <ProductPhoto photo={image} alt={p.name} class="card-photo" widths={[360, 640, 900, 1200]} sizes="(max-width: 1080px) 50vw, 25vw" />
         ) : thumb ? (
           <img class="thumb-3d thumb-static" src={thumb} alt="" width="640" height="480" loading="lazy" decoding="async" />
         ) : (
@@ -85,6 +85,7 @@ const quick = p.purchase === 'cart' && !p.personalise?.required;
 
 <style>
   .card-wrap {
+    container-type: inline-size;
     position: relative;
     display: flex; /* cards in a row share one height */
   }
@@ -344,5 +345,59 @@ const quick = p.purchase === 'cart' && !p.personalise?.required;
   }
   .card:hover .glare {
     opacity: 1;
+  }
+  /* a narrow card (two side by side on a phone): picture, name and price; the product page has the rest */
+  @container (max-width: 15em) {
+    .slab {
+      box-shadow:
+        2px 2px 0 -1px var(--panel-3),
+        4px 4px 0 -1px var(--panel-2),
+        6px 6px 0 -1px var(--ink-2),
+        6px 6px 0 0 var(--line);
+    }
+    .media {
+      aspect-ratio: 1 / 1;
+    }
+    .sku,
+    .kind,
+    .body p,
+    .go {
+      display: none;
+    }
+    .badge {
+      bottom: 8px;
+      left: 8px;
+    }
+    .save {
+      top: 7px;
+      right: 7px;
+    }
+    .body {
+      padding: 12px 12px 10px;
+    }
+    .title {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      overflow: hidden;
+      margin: 0 0 4px;
+      font-size: 0.92rem;
+      line-height: 1.24;
+    }
+    .foot {
+      min-height: 26px;
+      padding-top: 0;
+      border-top: 0;
+    }
+    .price {
+      font-size: 0.98rem;
+    }
+    /* in the corner of the (square) picture, under the heart: the price needs the width below */
+    .quick {
+      top: calc(100cqi - 46px);
+      right: 7px;
+      bottom: auto;
+    }
   }
 </style>

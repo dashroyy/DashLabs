@@ -206,7 +206,7 @@ export function mountHero(canvas: HTMLCanvasElement, queue: HeroJob[], onStatus?
 
   let last = performance.now();
   let clock = 0;
-  let statusAt = 0;
+  let statusAt = -1; // the first frame reports at once: the page then swaps its still image for the canvas
 
   function frame(dt: number, report = false) {
     clock += dt;

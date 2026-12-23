@@ -36,7 +36,7 @@ const f = (n: number, dp: number) => n.toFixed(dp);
     <svg viewBox="0 0 560 200" role="img" aria-label="Pen Launcher: spring, plunger, pen and launch angle">
       <desc>
         A side view of the launcher. A spring of stiffness k is compressed by the pull-back distance x behind a plunger.
-        The pen sits in a barrel angled at theta above horizontal, at height h above the floor, and leaves at speed v.
+        The pen sits in a barrel angled at theta above horizontal, at height h above the floor, leaves at speed v and falls to the floor in a curve.
       </desc>
       <line x1="20" y1="185" x2="540" y2="185" stroke="var(--line-2)"></line>
       <rect x="40" y="150" width="200" height="35" fill="var(--panel-2)" stroke="var(--line-2)"></rect>
@@ -58,10 +58,10 @@ const f = (n: number, dp: number) => n.toFixed(dp);
       </defs>
       <path d="M90 140 h70" stroke="var(--text-3)" stroke-dasharray="3 3"></path>
       <path d="M140 140 A50 50 0 0 0 135 119" fill="none" stroke="var(--text-2)"></path>
-      <text x="146" y="134" class="lbl">θ</text>
+      <text x="146" y="134" class="lbl theta">θ</text>
       <path d="M260 150 v35" stroke="var(--text-2)"></path>
       <text x="266" y="172" class="lbl">h</text>
-      <path d="M420 60 Q480 70 520 185" fill="none" stroke="var(--accent)" stroke-dasharray="4 4"></path>
+      <path d="M340 16 Q430 -26 520 185" fill="none" stroke="var(--accent)" stroke-dasharray="4 4"></path>
     </svg>
     <figcaption class="hint">Schematic, not to scale.</figcaption>
   </figure>
@@ -135,6 +135,15 @@ const f = (n: number, dp: number) => n.toFixed(dp);
   .lbl {
     font: 500 12px var(--mono);
     fill: var(--text-2);
+  }
+  @media (max-width: 43.75em) {
+    /* the drawing is half as wide on a phone, so the letters are twice as large in it */
+    .lbl {
+      font-size: 24px;
+    }
+    .theta {
+      transform: translate(14px, 3px);
+    }
   }
   figcaption {
     margin-top: 6px;

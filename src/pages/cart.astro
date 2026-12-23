@@ -25,13 +25,13 @@ import { FEATURED } from '../data/catalog.ts';
       <div data-empty hidden>
         <div class="empty panel">
           <p class="lede">Your cart is empty. The printers are warm, though.</p>
-          <div class="empty-actions">
+          <div class="actions">
             <a class="btn btn--primary" href="/shop/">Browse the shop</a>
             <a class="btn" href="/custom/">Start a custom order</a>
           </div>
         </div>
         <h2 class="h-rule sugg-h">Popular right now</h2>
-        <div class="grid">{FEATURED.map((p) => <ProductCard product={p} />)}</div>
+        <div class="grid strip">{FEATURED.map((p) => <ProductCard product={p} />)}</div>
       </div>
 
       <div class="layout" data-full hidden>
@@ -259,7 +259,7 @@ import { FEATURED } from '../data/catalog.ts';
 
 <style>
   .top {
-    padding-top: clamp(40px, 6vw, 72px);
+    padding-top: var(--page-top);
   }
   .empty {
     padding: 32px;
@@ -395,11 +395,6 @@ import { FEATURED } from '../data/catalog.ts';
   }
   .undo .btn {
     min-height: 36px;
-  }
-  .empty-actions {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
   }
   .sugg-h {
     margin: 48px 0 24px;

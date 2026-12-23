@@ -11,7 +11,14 @@ test('time off covers both its first and last day', () => {
   assert.equal(closed(new Date(2026, 11, 24, 0, 1)), true);
   assert.equal(closed(new Date(2027, 0, 3, 23, 59)), true);
   assert.equal(closed(new Date(2027, 0, 4, 0, 1)), false);
-  assert.equal(isClosed(new Date(2026, 11, 25), null), false);
+  assert.equal(isClosed(new Date(2026, 11, 28), null), false);
+});
+
+test('public holidays do not count as working days', () => {
+  assert.equal(isClosed(new Date(2026, 11, 25), null), true);
+  assert.equal(isClosed(new Date(2026, 11, 25), null, []), false);
+  // Wed 23 Dec, 3 to 7 working days: Thu 24, (Fri 25 off), Mon 28, Tue 29, Wed 30, Thu 31, (Fri 1 off), Mon 4, Tue 5
+  assert.equal(formatWindow(shipWindow(new Date(2026, 11, 23), [3, 7], (d) => isClosed(d, null))), 'Tue 29 Dec – Tue 5 Jan');
 });
 
 test('ship dates skip time off, also when ordering before or during it', () => {

@@ -115,7 +115,7 @@ const tone = pageColor(Astro.url.pathname);
               <p class="tag">Can't find it in the shop?</p>
               <p class="idea-t">If you can describe it, I can probably print it.</p>
             </div>
-            <div class="idea-a">
+            <div class="actions">
               <a class="btn btn--primary" href="/custom/">Start a custom order</a>
               <a class="btn" href="/custom/#stl">Quote my 3D file</a>
             </div>
@@ -256,9 +256,9 @@ const tone = pageColor(Astro.url.pathname);
     letter-spacing: -0.03em;
     color: var(--white);
   }
-  .idea-a {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+  @media (max-width: 35em) {
+    .idea .actions {
+      flex: 1 1 auto;
+    }
   }
 </style>

@@ -20,7 +20,7 @@ import { PRODUCTS, FEATURED } from '../data/catalog.ts';
       <div class="sugg" data-saved-sugg hidden>
         <h2 class="h-rule">Popular right now</h2>
         <p class="muted">Tap a heart to start your list.</p>
-        <div class="grid">{FEATURED.map((p) => <ProductCard product={p} />)}</div>
+        <div class="grid strip">{FEATURED.map((p) => <ProductCard product={p} />)}</div>
       </div>
 
       <div class="grid" data-saved-grid hidden>
@@ -60,7 +60,7 @@ import { PRODUCTS, FEATURED } from '../data/catalog.ts';
 
 <style>
   .top {
-    padding-top: clamp(40px, 6vw, 72px);
+    padding-top: var(--page-top);
   }
   .dot.pink {
     background: var(--pink);
