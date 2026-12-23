@@ -6,8 +6,8 @@
 // top of a domain. Here every link becomes relative and names its index.html.
 // Previews are kept out of search engines, and the page's own security policy
 // is dropped because the preview host applies its own. dist/ is not changed.
-import { cpSync, readFileSync, writeFileSync, rmSync, readdirSync, existsSync } from 'node:fs';
-import { join, relative, dirname } from 'node:path';
+import { cpSync, readFileSync, writeFileSync, rmSync, readdirSync, existsSync, renameSync } from 'node:fs';
+import { join, relative, dirname, basename, extname } from 'node:path';
 
 const OUT = '.preview';
 if (!existsSync('dist/index.html')) throw new Error('Build first: npm run build');
@@ -54,6 +54,28 @@ for (const f of files) {
     writeFileSync(f, s);
   }
 }
+
+// Some hosts reserve names starting with "_": _astro/ becomes a/, and its long
+// generated names become short ones ("Header.astro_…_lang.DwAO.js" → "header.js").
+const names = new Map();
+const taken = new Set();
+for (const n of readdirSync(join(OUT, '_astro')).sort()) {
+  const stem = n.split('.')[0].replace(/^_+|_+$/g, '').toLowerCase();
+  let short = stem + extname(n);
+  for (let i = 2; taken.has(short); i++) short = `${stem}${i}${extname(n)}`;
+  taken.add(short);
+  names.set(n, short);
+}
+for (const f of files.filter((x) => /\.(html|js|css)$/.test(x))) {
+  let s = readFileSync(f, 'utf8').replaceAll('_astro/', 'a/');
+  for (const [long, short] of names) s = s.replaceAll(long, short);
+  writeFileSync(f, s);
+}
+for (const [long, short] of names) renameSync(join(OUT, '_astro', long), join(OUT, '_astro', short));
+renameSync(join(OUT, '_astro'), join(OUT, 'a'));
+files.forEach((f, i) => {
+  if (names.has(basename(f))) files[i] = join(OUT, 'a', names.get(basename(f)));
+});
 
 // anything still pointing at the root would break in a preview
 const left = files
