@@ -109,7 +109,7 @@ import { QUALITIES } from '../lib/estimate.ts';
     const canvas = root.querySelector<HTMLCanvasElement>('[data-canvas]')!;
     let stats: MeshStats | null = null;
     let fileName = 'Sample · twisted star';
-    type Viewer = { setColor(c: string): void; reprint(s?: number): void; replace(m: unknown): void };
+    type Viewer = { setColor(c: string): void; reprint(s?: number): void; reveal(s?: number): void; replace(m: unknown): void };
     let viewer: Viewer | null = null;
     let lib: { stl: typeof import('../lib/three/stl.ts'); viewer: typeof import('../lib/three/viewer.ts') } | null = null;
 
@@ -129,7 +129,7 @@ import { QUALITIES } from '../lib/estimate.ts';
       if (!viewer) viewer = L.viewer.mountModel(canvas, model) as Viewer;
       else viewer.replace(model);
       root.classList.add('has-part');
-      viewer.reprint(2.4);
+      viewer.reveal(2.4);
       render();
     };
 
@@ -421,7 +421,7 @@ import { QUALITIES } from '../lib/estimate.ts';
   .no-gl .stage-bar {
     display: none;
   }
-  @media (max-width: 760px) {
+  @media (max-width: 47.5em) {
     .stlq .calc-body {
       grid-template-columns: 1fr;
     }

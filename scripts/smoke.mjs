@@ -3,32 +3,24 @@
 //   BROWSER=webkit npm run smoke     Safari's engine (iPhones); BROWSER=firefox too
 // Needs the browser once: `npx playwright install chromium` (or webkit, firefox).
 // Exits non-zero on any failure. CI runs all three.
-import { createServer } from 'node:http';
-import { join } from 'node:path';
-import { readFileSync, existsSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { serve } from './serve.mjs';
 
 const playwright = createRequire(import.meta.url)('playwright');
 const ENGINE = process.env.BROWSER || 'chromium';
 // a phone in every engine (Firefox has no mobile mode, so there it is just phone-sized)
 const { isMobile, ...phoneSized } = playwright.devices['iPhone 13'];
 const PHONE = ENGINE === 'firefox' ? phoneSized : { ...phoneSized, isMobile };
-const PORT = 4392;
-const B = `http://localhost:${PORT}`;
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', woff2: 'font/woff2', webp: 'image/webp', png: 'image/png', xml: 'application/xml', txt: 'text/plain', webmanifest: 'application/manifest+json' };
-const server = createServer((req, res) => {
-  let path = join('dist', decodeURIComponent(new URL(req.url, B).pathname));
-  if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
-  if (!existsSync(path)) return res.writeHead(404, { 'Content-Type': 'text/html' }).end(existsSync('dist/404.html') ? readFileSync('dist/404.html') : 'not found');
-  res.writeHead(200, { 'Content-Type': TYPES[path.split('.').pop()] ?? 'application/octet-stream' }).end(readFileSync(path));
-}).listen(PORT);
+const { url: B, close } = await serve('dist');
 
 let failed = 0;
 const errors = [];
 async function step(name, fn) {
+  const began = Date.now();
   try {
     await fn();
-    console.log(`  ok    ${name}`);
+    const s = (Date.now() - began) / 1000;
+    console.log(`  ok    ${name}${s > 3 ? `  (${s.toFixed(1)} s)` : ''}`);
   } catch (e) {
     failed++;
     const why = String(e.message).split('\n')[0];
@@ -76,6 +68,30 @@ function gluedWords() {
     if (sameLine && q.left >= p.left - 1 && q.left - p.right < 1.5) found.push(`${a.data.slice(-14)}|${b.data.slice(0, 14)}`);
   });
   return found;
+}
+
+/** Is something really drawn on this canvas? Takes a picture of it alone and looks for contrast. */
+async function drawn(m, where) {
+  const canvas = m.locator(where).first();
+  await canvas.evaluate((e) => {
+    document.body.style.visibility = 'hidden';
+    e.style.visibility = 'visible';
+    e.scrollIntoView({ block: 'center' });
+  });
+  const png = await canvas.screenshot();
+  await canvas.evaluate((e) => (document.body.style.visibility = e.style.visibility = ''));
+  const blank = await browser.newPage(); // the site's own security policy would refuse to open the picture
+  const contrast = await blank.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: 60, height: 60 }).getContext('2d');
+    c.drawImage(img, 0, 0, 60, 60);
+    const red = [...c.getImageData(12, 12, 36, 36).data].filter((_, i) => i % 4 === 0);
+    return Math.max(...red) - Math.min(...red);
+  }, png.toString('base64'));
+  await blank.close();
+  return contrast > 12;
 }
 
 const PAGES = ['/', '/shop/', '/custom/', '/gifts/', '/lab/', '/learn/', '/faq/', '/policies/', '/about/', '/cart/', '/saved/'];
@@ -228,7 +244,7 @@ await step('tools: estimator, launch lab, design check, place picker, gift finde
   expect((await page.locator('[data-gift-grid] .card-wrap:visible').count()) >= 1, 'gift picks');
 });
 
-await step('reduced motion: one hero printer, and picking a print still works', async () => {
+await step('reduced motion: one hero printer, picking a print still works, products shown finished, all still there after resizing', async () => {
   const c = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
   const m = await c.newPage();
   await m.goto(B + '/');
@@ -241,6 +257,23 @@ await step('reduced motion: one hero printer, and picking a print still works', 
   expect(!(await m.isVisible('[data-hero-printer] .poster')), 'the still image is gone once the 3D is drawn');
   await m.click('[data-job="1"]');
   await m.waitForFunction(() => document.querySelector('[data-model]').textContent.includes('Pen Launcher'), null, { timeout: 5000 });
+  // turning a phone or resizing the window empties the 3D views: they must draw again
+  const turn = async (where) => {
+    await m.setViewportSize({ width: 820, height: 1100 });
+    await m.waitForTimeout(400);
+    expect(await drawn(m, where), `${where} is empty after resizing`);
+    await m.setViewportSize({ width: 1280, height: 800 });
+  };
+  await turn('[data-hero-printer] canvas');
+  // a product's 3D view shows the finished part at once, not a print in progress
+  await m.goto(B + '/shop/pen-launcher/');
+  await m.waitForSelector('[data-viewer].gl-ready');
+  await m.waitForTimeout(700);
+  const picture = () => m.locator('[data-viewer]').screenshot();
+  const early = await picture();
+  await m.waitForTimeout(1200);
+  expect(early.equals(await picture()), 'the product view is still moving');
+  await turn('[data-viewer] canvas');
   await c.close();
 });
 
@@ -279,6 +312,68 @@ await step('search, saved items and theme are remembered', async () => {
   expect((await page.evaluate(() => document.documentElement.dataset.theme)) === 'light', 'theme remembered');
 });
 
+await step('Back button: the page catches up with the cart, saved items and theme', async () => {
+  await page.goto(B + '/shop/');
+  // what a browser does when it shows a page again exactly as it was left
+  const back = () => page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await page.evaluate(() => {
+    localStorage.setItem('dashlabs.cart.v1', JSON.stringify([{ productId: 'mto-vase', options: {}, qty: 4 }]));
+    localStorage.setItem('dashlabs.saved.v1', JSON.stringify(['mto-vase', 'mto-keychain']));
+    localStorage.setItem('dashlabs-theme', 'dark');
+  });
+  await back();
+  expect((await page.textContent('[data-cart-count]')) === '4', 'cart count');
+  expect((await page.textContent('[data-saved-count]')) === '2', 'saved count');
+  expect((await page.getAttribute('[data-save="mto-keychain"]', 'aria-pressed')) === 'true', 'heart filled');
+  expect((await page.evaluate(() => document.documentElement.dataset.theme)) !== 'light', 'theme');
+  await page.evaluate(() => localStorage.setItem('dashlabs.cart.v1', '[]'));
+  await back();
+  expect((await page.textContent('[data-cart-count]')) === '0', 'emptied cart');
+});
+
+await step('site data blocked: says so instead of "added"', async () => {
+  const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await c.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }));
+  const m = await c.newPage();
+  m.on('pageerror', (e) => /Transition was aborted/.test(e.message) || errors.push(`blocked storage: ${e.message}`));
+  for (const [path, button] of [['/shop/pen-launcher/', '[data-buy] button[type="submit"]'], ['/shop/', '[data-quick-add="mto-vase"]']]) {
+    await m.goto(B + path);
+    await m.click(button);
+    expect((await m.textContent('.dl-toast.show')).includes('Couldn’t add it'), path);
+  }
+  expect(!(await m.isVisible('[data-added]').catch(() => false)), 'no "added" message');
+  await c.close();
+});
+
+await step('enlarged text on a phone: the menu button stays on screen', async () => {
+  const m = await browser.newPage(PHONE);
+  for (const p of PAGES) {
+    await m.goto(B + p);
+    const right = await m.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+      return document.querySelector('[data-burger]').getBoundingClientRect().right - innerWidth;
+    });
+    expect(right <= 0, `${p}: ${Math.round(right)}px off screen`);
+  }
+  await m.close();
+});
+
+if (ENGINE !== 'webkit')
+  await step('browser set to very large text on a laptop: the cart and menu are on screen', async () => {
+    const big = await playwright[ENGINE].launch(ENGINE === 'firefox' ? { firefoxUserPrefs: { 'font.size.variable.x-western': 24 } } : { args: ['--blink-settings=defaultFontSize=24'] });
+    const m = await big.newPage({ viewport: { width: 1280, height: 800 } });
+    for (const p of ['/', '/shop/pen-launcher/', '/cart/']) {
+      await m.goto(B + p);
+      const r = await m.evaluate(() => ({
+        text: getComputedStyle(document.documentElement).fontSize,
+        over: Math.max(...[...document.querySelectorAll('.topbar a, .topbar button, [data-cart-count]')].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect().right)) - innerWidth,
+      }));
+      expect(r.text === '24px', `text is ${r.text}, not 24px`);
+      expect(r.over <= 0, `${p}: ${Math.round(r.over)}px off screen`);
+    }
+    await big.close();
+  });
+
 await step('keyboard: Shop menu and phone menu can be used without a mouse', async () => {
   await page.goto(B + '/');
   await page.focus('[data-mega-btn]');
@@ -311,6 +406,6 @@ await step('phone: no page scrolls sideways', async () => {
 await step('no JavaScript errors anywhere', async () => expect(errors.length === 0, errors.join(' | ')));
 
 await browser.close();
-server.close();
+close();
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll journeys pass');
 process.exit(failed ? 1 : 0);

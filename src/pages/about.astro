@@ -80,7 +80,7 @@ const promises = [
     padding-top: 0;
   }
   h1 {
-    font-size: clamp(2.4rem, 6vw, 4.6rem);
+    font-size: clamp(min(2.4rem, 12vw), 6vw, 4.6rem);
     letter-spacing: -0.045em;
     line-height: 1;
     margin-bottom: 1.4rem;
@@ -165,7 +165,7 @@ const promises = [
     font: 600 1.05rem var(--display);
     color: var(--hot);
   }
-  @media (max-width: 900px) {
+  @media (max-width: 56.25em) {
     .note.has-photo {
       grid-template-columns: 1fr;
     }
@@ -176,13 +176,13 @@ const promises = [
   .note h2 {
     margin: 10px 0;
   }
-  @media (max-width: 900px) {
+  @media (max-width: 56.25em) {
     .stats,
     .promises {
       grid-template-columns: 1fr 1fr;
     }
   }
-  @media (max-width: 480px) {
+  @media (max-width: 30em) {
     .promises {
       grid-template-columns: 1fr;
     }

@@ -14,7 +14,7 @@ const minutes = GUIDES.reduce((n, g) => n + g.minutes, 0);
         Short guides that explain the idea first, then hand you a tool to play with. Read one before you order and
         you'll know exactly what to ask for.
       </p>
-      <p class="meta tag">{GUIDES.length} guides · {GUIDES.length} tools · about {minutes} minutes in all</p>
+      <p class="meta tag">{GUIDES.length} guides · {GUIDES.length} tools · about {minutes} min</p>
       <ol class="guides">
         {
           GUIDES.map((g, i) => (
@@ -126,12 +126,12 @@ const minutes = GUIDES.reduce((n, g) => n + g.minutes, 0);
   .guides a:hover .arrow {
     transform: translateX(4px);
   }
-  @media (max-width: 960px) {
+  @media (max-width: 60em) {
     .guides {
       grid-template-columns: 1fr 1fr;
     }
   }
-  @media (max-width: 560px) {
+  @media (max-width: 35em) {
     .guides {
       grid-template-columns: 1fr;
     }

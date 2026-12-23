@@ -94,6 +94,7 @@ import { CATEGORIES, PRODUCTS } from '../../data/catalog.ts';
   }
   .sort {
     display: inline-flex;
+    max-width: 100%;
     align-items: center;
     gap: 8px;
     font: 500 0.7rem var(--mono);
@@ -103,6 +104,7 @@ import { CATEGORIES, PRODUCTS } from '../../data/catalog.ts';
   }
   .sort select {
     width: auto;
+    min-width: 0;
     min-height: 42px;
   }
   .filters button {

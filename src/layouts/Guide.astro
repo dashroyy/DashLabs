@@ -90,7 +90,7 @@ const shareCard = existsSync(`public/og/learn-${guide.slug}.jpg`) ? `/og/learn-$
     font: 500 0.72rem var(--mono);
   }
   h1 {
-    font-size: clamp(2.2rem, 5vw, 3.6rem);
+    font-size: clamp(min(2.2rem, 12vw), 5vw, 3.6rem);
     letter-spacing: -0.04em;
     max-width: 18ch;
   }

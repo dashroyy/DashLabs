@@ -202,7 +202,7 @@ const ticker = [
     align-items: center;
   }
   .hero-title {
-    font: 700 clamp(2.7rem, 6.6vw, 5.4rem) / 0.98 var(--display);
+    font: 700 clamp(min(2.7rem, 13.5vw), 6.6vw, 5.4rem) / 0.98 var(--display);
     letter-spacing: -0.045em;
     margin: 0.2rem 0 1.3rem;
     animation: rise 0.9s cubic-bezier(0.2, 1, 0.3, 1) both;
@@ -416,7 +416,7 @@ const ticker = [
     align-items: center;
   }
   .spot-title {
-    font: 700 clamp(2.4rem, 5.4vw, 4.2rem) / 0.98 var(--display);
+    font: 700 clamp(min(2.4rem, 12vw), 5.4vw, 4.2rem) / 0.98 var(--display);
     letter-spacing: -0.045em;
     margin: 0.2rem 0 1rem;
   }
@@ -522,7 +522,7 @@ const ticker = [
   .guide h3 {
     padding-right: 84px;
   }
-  @media (max-width: 560px) {
+  @media (max-width: 35em) {
     /* one column: the title already sits below the number */
     .guide h3 {
       padding-right: 0;
@@ -538,12 +538,12 @@ const ticker = [
     margin: 0;
   }
 
-  @media (max-width: 1080px) {
+  @media (max-width: 67.5em) {
     .cats {
       grid-template-columns: 1fr 1fr;
     }
   }
-  @media (max-width: 900px) {
+  @media (max-width: 56.25em) {
     .hero-grid,
     .spot {
       grid-template-columns: 1fr;
@@ -562,7 +562,7 @@ const ticker = [
       display: none;
     }
   }
-  @media (max-width: 560px) {
+  @media (max-width: 35em) {
     .cats,
     .timeline,
     .learn {

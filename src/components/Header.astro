@@ -202,6 +202,17 @@ const inShop = path.startsWith('/shop');
     }),
   );
   syncTheme();
+  // Back button: the page returns as it was left, so catch up with a theme or motion choice made since
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    try {
+      root.classList.toggle('motion-off', localStorage.getItem('dashlabs-motion') === 'off');
+      if (localStorage.getItem('dashlabs-theme') === 'light') root.dataset.theme = 'light';
+      else delete root.dataset.theme;
+    } catch {}
+    syncMotion();
+    syncTheme();
+  });
 
   // mega menu: hover on desktop pointers, click everywhere
   const topbar = document.querySelector<HTMLElement>('[data-topbar]')!;
@@ -318,13 +329,16 @@ const inShop = path.startsWith('/shop');
     text-decoration: none;
   }
   .brand :global(.mark) {
+    flex: none;
     transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
   }
   .brand:hover :global(.mark) {
     transform: rotate(-12deg) scale(1.08);
   }
   .word {
-    font: 500 1.2rem var(--display);
+    /* With enlarged text the menu button must stay on screen: no wider than the room beside the logo and buttons. */
+    --beside: 0px;
+    font: 500 min(1.2rem, (100vw - var(--beside)) / 6.1) var(--display);
     letter-spacing: -0.03em;
     color: var(--white);
   }
@@ -664,7 +678,7 @@ const inShop = path.startsWith('/shop');
     transform: none;
   }
   .mobile-menu nav a {
-    font: 600 clamp(1.6rem, 8vw, 2.4rem) / 1.25 var(--display);
+    font: 600 clamp(min(1.6rem, 10vw), 8vw, 2.4rem) / 1.25 var(--display);
     letter-spacing: -0.03em;
     color: var(--white);
     text-decoration: none;
@@ -693,19 +707,19 @@ const inShop = path.startsWith('/shop');
     text-decoration: none;
   }
 
-  @media (max-width: 1080px) {
+  @media (max-width: 67.5em) {
     .queue {
       display: none;
     }
   }
-  @media (max-width: 520px) {
+  @media (max-width: 32.5em) {
     .theme-btn,
     .saved-link {
       display: none; /* in the menu instead */
     }
   }
   /* the smallest phones (320 px): pause moves to the menu too, buttons tighten up */
-  @media (max-width: 380px) {
+  @media (max-width: 23.75em) {
     .right > [data-motion-switch] {
       display: none;
     }
@@ -721,7 +735,10 @@ const inShop = path.startsWith('/shop');
       height: 40px;
     }
   }
-  @media (max-width: 900px) {
+  @media (max-width: 56.25em) {
+    .word {
+      --beside: 404px;
+    }
     .links,
     .mega {
       display: none;
@@ -736,17 +753,24 @@ const inShop = path.startsWith('/shop');
       justify-self: end;
     }
   }
-  @media (min-width: 901px) {
+  @media (max-width: 32.5em) {
+    .word {
+      --beside: 288px;
+    }
+  }
+  @media (max-width: 23.75em) {
+    .word {
+      --beside: 218px;
+    }
+  }
+  @media (min-width: 56.3125em) {
     .mobile-menu {
       display: none;
     }
   }
-  @media (max-width: 400px) {
+  @media (max-width: 25em) {
     .m-groups {
       grid-template-columns: 1fr;
-    }
-    .word {
-      font-size: 1.05rem;
     }
   }
 </style>

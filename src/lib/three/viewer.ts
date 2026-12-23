@@ -116,7 +116,8 @@ export function mountModel(canvas: HTMLCanvasElement, first: THREE.Object3D) {
     camera.updateProjectionMatrix();
     frameCamera(camera, framed, camera.aspect, zoom);
   };
-  new ResizeObserver(resize).observe(canvas);
+  // a new size empties the canvas: draw again at once, because nothing else will when animation is off
+  new ResizeObserver(() => (resize(), draw(0))).observe(canvas);
   resize();
 
   // drag to spin, with inertia; auto-rotate resumes when idle
@@ -150,6 +151,7 @@ export function mountModel(canvas: HTMLCanvasElement, first: THREE.Object3D) {
   canvas.addEventListener('pointercancel', up);
 
   let printT = -1; // < 0: not printing
+  let entrance = false; // our own reveal, not one the visitor asked for
   let scrubCut: number | null = null; // 0..1 of the height, set from outside (layer slider, scroll story)
   let spin = true;
   let printDur = 3.2;
@@ -189,13 +191,18 @@ export function mountModel(canvas: HTMLCanvasElement, first: THREE.Object3D) {
     last = now;
     const busy = dragging || printT >= 0 || faceTo !== null || Math.abs(vel) > 1e-4;
     if (visible && !document.hidden && ((!calm() && !still) || busy)) {
-      owed += dt;
+      // a print runs by the clock: a slow device shows fewer steps, not a slower print
+      owed += printT >= 0 ? Math.min(0.25, (now - prevNow) / 1000) : dt;
       if (!still && gov.tick(now - prevNow) === 'give-up') {
         still = true;
         spin = false;
+        if (entrance && printT >= 0) {
+          printT = -1; // too slow to watch it being printed: show the finished part
+          draw(0);
+        }
       }
       if (dragging || !gov.skip()) {
-        draw(Math.min(0.1, owed));
+        draw(Math.min(printT >= 0 ? 0.5 : 0.1, owed));
         owed = 0;
       }
     }
@@ -209,10 +216,18 @@ export function mountModel(canvas: HTMLCanvasElement, first: THREE.Object3D) {
       setFilament(model, c);
       draw(0);
     },
+    /** Watch it print, because the visitor asked to. */
     reprint(seconds = 3.2) {
       printDur = seconds;
       printT = 0;
       idle = 0;
+      entrance = false;
+    },
+    /** Our own entrance. People who prefer less motion see the finished part straight away. */
+    reveal(seconds = 3.2) {
+      if (calm()) return;
+      this.reprint(seconds);
+      entrance = true;
     },
     /** Change the current model (e.g. add text), then redraw. */
     async edit(fn: (m: THREE.Object3D) => void | Promise<void>) {

@@ -33,6 +33,7 @@ export async function startCheckout(cart: CartLine[], customer: Customer, extras
     try {
       const res = await fetch('/api/checkout', {
         method: 'POST',
+        signal: AbortSignal.timeout(20_000),
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           cart: cart.map(({ productId, options, qty, note }) => ({ productId, options, qty, note })),

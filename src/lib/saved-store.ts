@@ -31,6 +31,7 @@ export function toggleSaved(id: string): boolean {
 export function onSavedChange(fn: (ids: string[]) => void) {
   window.addEventListener(EVENT, (e) => fn((e as CustomEvent<string[]>).detail));
   window.addEventListener('storage', (e) => e.key === KEY && fn(readSaved()));
+  window.addEventListener('pageshow', (e) => e.persisted && fn(readSaved())); // Back button
 }
 
 /** Wire every [data-save="productId"] button on the page: pressed state + toggling. */

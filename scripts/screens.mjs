@@ -1,21 +1,13 @@
 // Photographs the main pages of the built site, for a look in another browser.
 //   npm run build && BROWSER=webkit npm run screens     → screens/webkit-phone-home.png …
 // GitHub can do it without installing anything: Actions → Screens → Run workflow.
-import { createServer } from 'node:http';
-import { join } from 'node:path';
-import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { serve } from './serve.mjs';
 
 const playwright = createRequire(import.meta.url)('playwright');
 const ENGINE = process.env.BROWSER || 'chromium';
-const PORT = 4394;
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', woff2: 'font/woff2', webp: 'image/webp', png: 'image/png' };
-createServer((req, res) => {
-  let path = join('dist', decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
-  if (!existsSync(path)) return res.writeHead(404).end();
-  res.writeHead(200, { 'Content-Type': TYPES[path.split('.').pop()] ?? 'application/octet-stream' }).end(readFileSync(path));
-}).listen(PORT);
+const { url } = await serve('dist');
 
 const PAGES = {
   home: '/', shop: '/shop/', launcher: '/shop/pen-launcher/', keychain: '/shop/name-keychain/', custom: '/custom/', cart: '/cart/',
@@ -41,7 +33,7 @@ await Promise.all(
     const page = await context.newPage();
     page.on('pageerror', (e) => console.log(`${ENGINE} ${view} ${page.url()}: ${e.message}`));
     for (const [name, path] of Object.entries(PAGES)) {
-      await page.goto(`http://localhost:${PORT}${path}`);
+      await page.goto(url + path);
       await page.waitForTimeout(1800);
       const info = await page.evaluate(() => ({
         webgl: !!document.createElement('canvas').getContext('webgl2'),

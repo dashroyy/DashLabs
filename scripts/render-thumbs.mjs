@@ -6,25 +6,16 @@
 // lets the site's own 3D code draw every thumbnail, and saves the results.
 // Run it after adding a product or changing a model or category colour.
 import { execSync } from 'node:child_process';
-import { createServer } from 'node:http';
-import { join } from 'node:path';
-import { writeFileSync, readFileSync, existsSync, statSync, mkdirSync, rmSync } from 'node:fs';
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { serve } from './serve.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const PORT = 4391;
 const PAGES = ['/shop/', '/', '/learn/materials/'];
 
 execSync('npx astro build --outDir dist-thumbs', { stdio: 'inherit', env: { ...process.env, THUMBS: 'off' } });
-// a tiny static file server for the build
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', woff2: 'font/woff2', webp: 'image/webp', png: 'image/png' };
-const server = createServer((req, res) => {
-  let path = join('dist-thumbs', decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
-  if (!existsSync(path)) return res.writeHead(404).end();
-  res.writeHead(200, { 'Content-Type': TYPES[path.split('.').pop()] ?? 'application/octet-stream' }).end(readFileSync(path));
-}).listen(PORT);
+const { url, close } = await serve('dist-thumbs');
 try {
   const browser = await chromium.launch();
   // bypassCSP: this script adds a style to the page while it captures (the site's CSP would block it)
@@ -34,7 +25,7 @@ try {
     page.on('pageerror', (e) => console.log('page error on', path, e.message));
     page.on('requestfailed', (r) => console.log('failed', r.url()));
     page.on('response', (r) => r.status() >= 400 && console.log(r.status(), r.url()));
-    await page.goto(`http://localhost:${PORT}${path}`);
+    await page.goto(url + path);
     try {
       await page.waitForFunction(() => [...document.querySelectorAll('[data-thumb]')].every((e) => e.querySelector('.thumb-3d')), null, { timeout: 60000 });
     } catch (e) {
@@ -48,7 +39,7 @@ try {
   }
   // Hero poster: the home-page printer mid-print, shown instantly while the live 3D loads.
   const hp = await browser.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2, bypassCSP: true });
-  await hp.goto(`http://localhost:${PORT}/`);
+  await hp.goto(url + '/');
   // this machine may be too slow for the live hero: ask for it anyway, as a visitor could
   await hp.waitForFunction(
     () => {
@@ -87,6 +78,6 @@ try {
   writeFileSync('src/data/thumbs.json', JSON.stringify([...found.keys()].sort(), null, 2) + '\n');
   console.log(`Rendered ${found.size} thumbnails and the hero poster.`);
 } finally {
-  server.close();
+  close();
   rmSync('dist-thumbs', { recursive: true, force: true });
 }

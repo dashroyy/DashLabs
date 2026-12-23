@@ -117,7 +117,7 @@ src/components/    header and menus, footer, product card, viewer, tools, search
 src/pages/         every page; /learn/ holds the guides
 src/server-routes/ Stripe checkout and webhook (added automatically on Netlify builds only)
 public/            images, thumbnails (thumbs/), the hero still, fonts, icons
-scripts/           thumbnail renderer, launch check, smoke test
+scripts/           thumbnail renderer, launch check, customer journeys, browser comparison
 tests/             unit tests
 docs/              LAUNCH-WEEK (your checklist), DEPLOY (go live), SHOP-ROADMAP (payments plan), EMAIL-TEMPLATES
 ```
@@ -140,7 +140,8 @@ Principles that keep it maintainable:
 | `npm run dev`           | Local site at http://localhost:4321 with live reload. |
 | `npm test`              | Unit tests (catalog rules, pricing, cart, Stripe, STL, tools). |
 | `npm run build`         | Build the static site into `dist/`. |
-| `npm run smoke`         | Drive the built site like a customer: 18 journeys, every link, phone widths, in a real browser (first time: `npx playwright install chromium`). `BROWSER=webkit` (Safari, iPhones) or `BROWSER=firefox` runs them there; CI runs all three. |
+| `npm run smoke`         | Drive the built site like a customer: 22 journeys, every link, phone widths, in a real browser (first time: `npx playwright install chromium`). `BROWSER=webkit` (Safari, iPhones) or `BROWSER=firefox` runs them there; CI runs all three. |
+| `npm run smoke:checkout` | The card-payment journey with Stripe switched on and played by the test: no keys, no money. |
 | `npm run compare`       | Draws 13 pages at three sizes in Chrome and in Safari's engine (`BROWSER=firefox` for Firefox) and lists what differs, in words. |
 | `npm run screens`       | Pictures of the main pages, phone and desktop, in `screens/`. GitHub can make both for you: Actions → Screens → Run workflow. |
 | `npm run check`         | Everything before publishing: tests, type check, build and HTML validation. Stops at the first problem. |

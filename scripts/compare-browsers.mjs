@@ -7,25 +7,16 @@
 //   BROWSER=chromium BESIDE=../old-dist npm run compare    this build beside an earlier one
 // It is a report, not a test: small differences are normal (each engine draws
 // text and form fields its own way). GitHub runs it too: Actions → Screens.
-import { createServer } from 'node:http';
-import { join } from 'node:path';
-import { readFileSync, existsSync, statSync, appendFileSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { serve } from './serve.mjs';
 
 const playwright = createRequire(import.meta.url)('playwright');
 const OTHER = process.env.BROWSER || 'webkit';
 const TRY_CSS = process.env.TRY_CSS; // extra CSS for the second engine only: a deliberate change, to see it reported
 const BESIDE = process.env.BESIDE; // a second build folder: compare builds instead of browsers
-const PORT = 4396;
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', woff2: 'font/woff2', webp: 'image/webp', png: 'image/png' };
-const serve = (dir, port) => createServer((req, res) => {
-  let path = join(dir, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
-  if (!existsSync(path)) return res.writeHead(404).end();
-  res.writeHead(200, { 'Content-Type': TYPES[path.split('.').pop()] ?? 'application/octet-stream' }).end(readFileSync(path));
-}).listen(port);
-serve('dist', PORT);
-if (BESIDE) serve(BESIDE, PORT + 1);
+const site = await serve('dist');
+const beside = BESIDE ? await serve(BESIDE) : site;
 
 const ALL = ['/', '/shop/', '/shop/pen-launcher/', '/shop/name-keychain/', '/custom/', '/cart/', '/gifts/', '/lab/', '/learn/', '/learn/pricing/', '/learn/pen-launcher-physics/', '/faq/', '/about/'];
 const PAGES = process.env.ONLY ? process.env.ONLY.split(',') : ALL; // ONLY=/,/cart/ for a quick look
@@ -89,7 +80,7 @@ async function settle() {
 }
 
 /** Every visible element: where it is, what it says, and a picture of the page. */
-async function capture(engine, css, port = PORT) {
+async function capture(engine, { url }, css) {
   const browser = await launch(engine);
   const out = {};
   await Promise.all(
@@ -99,7 +90,7 @@ async function capture(engine, css, port = PORT) {
       if (!WITH_3D) await context.addInitScript(no3D);
       const page = await context.newPage();
       for (const path of PAGES) {
-        await page.goto(`http://localhost:${port}${path}`);
+        await page.goto(url + path);
         if (css) await page.evaluate((c) => { const s = new CSSStyleSheet(); s.replaceSync(c); document.adoptedStyleSheets = [s]; }, css);
         await page.evaluate(settle);
         const els = await page.evaluate(() => {
@@ -133,7 +124,7 @@ async function capture(engine, css, port = PORT) {
 }
 
 const started = Date.now();
-const [ours, theirs] = await Promise.all([capture('chromium'), capture(OTHER, TRY_CSS, BESIDE ? PORT + 1 : PORT)]);
+const [ours, theirs] = await Promise.all([capture('chromium', site), capture(OTHER, beside, TRY_CSS)]);
 
 const browser = await playwright.chromium.launch();
 const page = await browser.newPage();
@@ -198,7 +189,7 @@ for (const key of Object.keys(ours).sort()) {
   // the same thing on eight cards is one finding
   const groups = new Map();
   for (const f of found) {
-    const what = f.replace(/ ".*$|  .*$/, '').trim() + f.slice(0, 11);
+    const what = f.slice(0, 11) + f.slice(11).split(/ "|  /)[0]; // the kind of difference and the kind of element
     groups.set(what, { line: groups.get(what)?.line ?? f, n: (groups.get(what)?.n ?? 0) + 1 });
   }
   found.splice(0, Infinity, ...[...groups.values()].map(({ line, n }) => line + (n > 1 ? `   (and ${n - 1} more like it)` : '')));

@@ -196,7 +196,8 @@ export function mountHero(canvas: HTMLCanvasElement, onStatus?: (s: HeroStatus) 
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   };
-  new ResizeObserver(resize).observe(canvas);
+  // a new size empties the canvas: draw again at once, because nothing else will when animation is off
+  new ResizeObserver(() => (resize(), renderer.render(scene, camera))).observe(canvas);
   resize();
 
   canvas.addEventListener('pointermove', (e) => {

@@ -40,7 +40,7 @@ export function flyToCart(from: Element, color = '#ffab2e'): Promise<void> {
 
 let toastTimer = 0;
 /** A small toast at the bottom of the screen. */
-export function toast(html: string) {
+export function toast(html: string, ms = 3800) {
   let t = document.querySelector<HTMLElement>('.dl-toast');
   if (!t) {
     t = document.createElement('div');
@@ -53,5 +53,12 @@ export function toast(html: string) {
   void t.offsetWidth;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => t!.classList.remove('show'), 3800);
+  toastTimer = window.setTimeout(() => t!.classList.remove('show'), ms);
 }
+
+/** The browser won't keep a cart (site data blocked): say so, and offer another way. */
+export const notKept = (what: string, email: string) =>
+  toast(
+    `<span><b>Couldn’t add it to your cart.</b> This browser blocks site data, so the cart can’t remember anything. Allow it for this site, or <a href="mailto:${email}?subject=${encodeURIComponent(`Order: ${what}`)}">order by email</a>.</span>`,
+    12000,
+  );

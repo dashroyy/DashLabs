@@ -12,12 +12,13 @@
     "thumbs": "node scripts/render-thumbs.mjs",
     "og": "node scripts/render-og.ts",
     "smoke": "node scripts/smoke.mjs",
+    "smoke:checkout": "node scripts/smoke-checkout.mjs",
     "screens": "node scripts/screens.mjs",
     "compare": "node scripts/compare-browsers.mjs",
     "validate": "html-validate \"dist/**/*.html\"",
-    "typecheck": "astro sync && tsc --noEmit -p .",
+    "typecheck": "astro check --minimumSeverity warning && tsc --noEmit -p .",
     "check": "npm test && npm run typecheck && astro build && npm run validate && echo \"All checks passed\"",
-    "verify": "npm run check && npm run check:modes && npm run smoke",
+    "verify": "npm run check && npm run check:modes && npm run smoke && npm run smoke:checkout",
     "preview:bundle": "node scripts/preview-bundle.mjs",
     "check:modes": "node scripts/check-modes.mjs",
     "launch-check": "node scripts/launch-check.ts"
@@ -31,6 +32,7 @@
     "three": "^0.171.0"
   },
   "devDependencies": {
+    "@astrojs/check": "0.9.12",
     "@types/node": "^22.20.5",
     "@types/three": "^0.187.0",
     "html-validate": "^11.21.1",

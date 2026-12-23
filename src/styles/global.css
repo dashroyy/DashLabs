@@ -3,6 +3,10 @@
    A dark build chamber lit by a hot amber nozzle and UV violet. Everything
    is extruded: type and cards carry stacked layers like a printed part, and
    sections print in, layer by layer, as they scroll into view.
+
+   Screen-width steps (@media) are in em: pixels ÷ 16, so 56.25em is 900 px.
+   Someone whose browser is set to larger text then gets the compact layout
+   sooner, instead of a menu that runs off their screen.
    ===================================================================== */
 
 :root {
@@ -221,12 +225,13 @@ h3 {
   letter-spacing: -0.025em;
   margin: 0 0 0.5em;
   font-weight: 600;
+  overflow-wrap: anywhere; /* only when a word is wider than the screen */
 }
 h1 {
-  font-size: clamp(2.2rem, 5.4vw, 4rem);
+  font-size: clamp(min(2.2rem, 12vw), 5.4vw, 4rem);
 }
 h2 {
-  font-size: clamp(1.45rem, 2.8vw, 2.2rem);
+  font-size: clamp(min(1.45rem, 10vw), 2.8vw, 2.2rem);
 }
 h3 {
   font-size: 1.05rem;
@@ -559,6 +564,7 @@ textarea {
 }
 /* one look for drop-down menus in every browser (Safari otherwise draws its own grey box) */
 select {
+  max-width: 100%;
   appearance: none;
   padding-right: 40px;
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
@@ -569,6 +575,9 @@ select {
   background-repeat: no-repeat;
   text-overflow: ellipsis;
   cursor: pointer;
+}
+a[href^='mailto:'] {
+  overflow-wrap: anywhere;
 }
 /* tapping a button twice quickly (quantity +) must not zoom the page */
 a,
@@ -674,21 +683,27 @@ textarea:focus {
 .calc-out {
   padding: 20px 18px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-content: start;
 }
 .calc .row2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
   gap: 0 12px;
 }
 .calc .row3 {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.6rem), 1fr));
   gap: 0 10px;
 }
 .calc .field {
+  min-width: 0;
   margin-bottom: 14px;
+}
+.field > input,
+.field > select {
+  min-width: 0;
 }
 .calc input[type='range'] {
   width: 100%;
@@ -702,13 +717,13 @@ textarea:focus {
   letter-spacing: 0;
 }
 .big {
-  font: 700 clamp(2.2rem, 4.5vw, 3rem)/1 var(--display);
+  font: 700 clamp(min(2.2rem, 12vw), 4.5vw, 3rem)/1 var(--display);
   color: var(--white);
   letter-spacing: -0.03em;
 }
 .readout-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.9rem), 1fr));
   gap: 10px;
   margin: 0;
 }
@@ -734,9 +749,9 @@ textarea:focus {
   color: var(--text-3);
   margin: 0;
 }
-@media (max-width: 760px) {
+@media (max-width: 47.5em) {
   .calc-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .calc-body > form {
     border-right: 0;
@@ -752,7 +767,7 @@ textarea:focus {
 }
 .prose h2 {
   margin-top: 2.2em;
-  font-size: clamp(1.3rem, 2.4vw, 1.7rem);
+  font-size: clamp(min(1.3rem, 10vw), 2.4vw, 1.7rem);
   position: relative;
   padding-bottom: 0.5rem;
 }
@@ -951,6 +966,19 @@ html.motion-off::view-transition-new(*) {
   font: 600 0.78rem var(--mono);
   color: var(--hot);
 }
+@media (max-width: 30em) {
+  .dl-send .s-head {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .dl-send .s-head b {
+    flex: 1;
+  }
+  .dl-send .s-ref {
+    width: 100%;
+    margin-left: 18px;
+  }
+}
 .dl-send .s-lead {
   margin: 10px 0 16px;
 }
@@ -1066,7 +1094,7 @@ html.motion-off::view-transition-new(*) {
   font-weight: 700;
   font-size: 0.9rem;
 }
-@media (max-width: 560px) {
+@media (max-width: 35em) {
   .dl-send .s-steps li {
     grid-template-columns: 1fr;
     gap: 6px;
@@ -1082,7 +1110,8 @@ html.motion-off::view-transition-new(*) {
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: calc(100vw - 32px);
+  width: max-content; /* (centred with left: 50%, it would stop at half the screen) */
+  max-width: min(100vw - 32px, 480px);
   padding: 12px 14px 12px 12px;
   border-radius: 14px;
   border: 1px solid var(--line-2);
@@ -1109,6 +1138,10 @@ html.motion-off::view-transition-new(*) {
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
+}
+.dl-toast span a {
+  margin-left: 0; /* inside a sentence */
+  text-decoration: underline;
 }
 .dl-toast .t-cube {
   width: 26px;
@@ -1217,5 +1250,33 @@ html.motion-off [data-print]::before {
   .prose a:not(.btn) {
     color: #000 !important;
     text-decoration: underline;
+  }
+}
+
+/* ---------- Windows high-contrast mode ----------
+   The system replaces every background and shadow, so whatever was shown only
+   by those (a chosen option, the menu bars, a switch) needs another way. */
+@media (forced-colors: active) {
+  input:checked + span,
+  input:checked + i,
+  input:checked + .box,
+  input:checked + .track,
+  label:has(> input:checked),
+  button[aria-pressed='true']:not([data-theme-switch], [data-motion-switch]),
+  [role='option'][aria-selected='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+  .burger span,
+  .track .knob,
+  .live-dot {
+    background: CanvasText !important;
+  }
+  /* filament colours are information: keep them */
+  .sw,
+  .sw i,
+  .chips i,
+  .filters i {
+    forced-color-adjust: none;
   }
 }

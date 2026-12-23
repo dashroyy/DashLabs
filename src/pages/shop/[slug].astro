@@ -385,7 +385,8 @@ const sourceLabel =
 
 <script>
   import { addToCart, announceCart } from '../../lib/cart-store.ts';
-  import { flyToCart, toast } from '../../lib/fly.ts';
+  import { SITE } from '../../data/site.ts';
+  import { flyToCart, toast, notKept } from '../../lib/fly.ts';
   import { wireSaveButtons } from '../../lib/saved-store.ts';
   import { shipWindow, formatWindow } from '../../lib/shipdate.ts';
   import { isClosed } from '../../data/lab.ts';
@@ -492,7 +493,7 @@ const sourceLabel =
     const tone = getComputedStyle(document.documentElement).getPropertyValue('--tone').trim() || '#ffab2e';
     const name = document.querySelector('h1')?.textContent?.trim() ?? 'Item';
     // the cube lands, then the cart updates (and bumps)
-    addToCart(line, { quiet: true });
+    if (!addToCart(line, { quiet: true })) return notKept(name, SITE.email);
     flyToCart(button, tone).then(() => {
       announceCart();
       added.hidden = false;
@@ -603,7 +604,7 @@ const sourceLabel =
     }
   }
   .title {
-    font-size: clamp(2.1rem, 4.6vw, 3.4rem);
+    font-size: clamp(min(2.1rem, 11vw), 4.6vw, 3.4rem);
     letter-spacing: -0.04em;
     margin: 10px 0 18px;
   }
@@ -750,7 +751,7 @@ const sourceLabel =
   .buybar {
     display: none;
   }
-  @media (max-width: 820px) {
+  @media (max-width: 51.25em) {
     .buybar {
       position: fixed;
       left: 0;
@@ -808,7 +809,7 @@ const sourceLabel =
       var(--panel);
   }
   .next-print strong {
-    font: 600 clamp(1.3rem, 3vw, 2rem) var(--display);
+    font: 600 clamp(min(1.3rem, 10vw), 3vw, 2rem) var(--display);
     letter-spacing: -0.03em;
     color: var(--white);
   }
@@ -843,7 +844,7 @@ const sourceLabel =
     object-fit: cover;
   }
   .info h1 {
-    font-size: clamp(2rem, 4.4vw, 3.2rem);
+    font-size: clamp(min(2rem, 11vw), 4.4vw, 3.2rem);
     margin-top: 10px;
   }
   .price {
@@ -959,7 +960,7 @@ const sourceLabel =
   }
   /* phones: a shorter 3D stage so the name, price and buy button come into view sooner;
      Save and Share become icon buttons */
-  @media (max-width: 560px) {
+  @media (max-width: 35em) {
     .gallery :global(.viewer) {
       aspect-ratio: 5 / 4;
     }
@@ -980,7 +981,7 @@ const sourceLabel =
       padding-bottom: calc(28px + 76px + env(safe-area-inset-bottom));
     }
   }
-  @media (max-width: 820px) {
+  @media (max-width: 51.25em) {
     .layout {
       grid-template-columns: 1fr;
     }

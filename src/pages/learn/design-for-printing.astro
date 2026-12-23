@@ -123,7 +123,7 @@ import { DEFAULT_PART as D } from '../../lib/design.ts';
       for (const el of root.querySelectorAll<HTMLElement>('[data-v]')) el.textContent = UNIT[el.dataset.v!](p[el.dataset.v as keyof PartInput]);
       const checks = checkPart(p);
       const all = overall(checks);
-      $('[data-overall]').className = `overall ${all}`;
+      $('[data-overall]').setAttribute('class', `overall ${all}`);
       $('[data-overall]').textContent = WORD[all];
       $('[data-checks]').innerHTML = checks.map((c) => `<li class="${c.verdict}"><i></i><span><b>${c.title}</b>${c.note}</span></li>`).join('');
       // overhang: a 14-wide wall leaning out from (40,150), 80 tall

@@ -104,7 +104,7 @@ import { PRODUCTS } from '../data/catalog.ts';
   import { sendRequest } from '../lib/send.ts';
   import { shipWindow, formatWindow, slower } from '../lib/shipdate.ts';
   import { LAB_STATUS, leadTimeDays, isClosed } from '../data/lab.ts';
-  import { SITE, ORDER_DELIVERY } from '../data/site.ts';
+  import { SITE, ORDER_DELIVERY, CHECKOUT_MODE } from '../data/site.ts';
   import { addToCart, clearCart } from '../lib/cart-store.ts';
   import { money } from '../lib/money.ts';
   import { productById, categoryById } from '../data/catalog.ts';
@@ -191,12 +191,25 @@ import { PRODUCTS } from '../data/catalog.ts';
     $('[data-undo]').hidden = true;
   });
 
+  const payButton = document.querySelector<HTMLButtonElement>('[data-checkout] button[type="submit"]')!;
+  const payLabel = payButton.innerHTML;
+  const busy = (on: boolean) => {
+    payButton.disabled = on || !LAB_STATUS.acceptingOrders;
+    if (on && CHECKOUT_MODE === 'stripe') payButton.textContent = 'Opening secure checkout…';
+    else payButton.innerHTML = payLabel;
+  };
+  // Back from Stripe's page with the Back button. (Firefox even remembers across a
+  // reload that a button was disabled, so this runs on every arrival.)
+  addEventListener('pageshow', () => busy(false));
+
   $('[data-checkout]').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (payButton.disabled) return; // already working on it, or orders are paused
     const form = e.currentTarget as HTMLFormElement;
     const data = new FormData(form);
     const err = $('[data-error]');
     err.hidden = true;
+    busy(true); // no double orders while it works
     const res = await startCheckout(
       readCart(),
       {
@@ -216,11 +229,8 @@ import { PRODUCTS } from '../data/catalog.ts';
       } catch {
         /* storage blocked: the page just shows less */
       }
-      location.href = res.url;
-    }
-    else if (res.kind === 'request') {
-      const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-      button.disabled = true; // no double orders while it sends
+      location.href = res.url; // (stays busy until the payment page appears)
+    } else if (res.kind === 'request') {
       await sendRequest(
         {
           title: 'Your order request is ready',
@@ -235,8 +245,9 @@ import { PRODUCTS } from '../data/catalog.ts';
           ? { form: 'order', name: String(data.get('name')), email: String(data.get('email')), subject: res.subject, message: res.text, reference: res.reference }
           : undefined,
       );
-      button.disabled = false;
+      busy(false);
     } else {
+      busy(false);
       err.textContent = res.message;
       err.hidden = false;
     }
@@ -471,7 +482,7 @@ import { PRODUCTS } from '../data/catalog.ts';
   .notice {
     margin: 18px 0 0;
   }
-  @media (max-width: 860px) {
+  @media (max-width: 53.75em) {
     .layout {
       grid-template-columns: 1fr;
     }
@@ -479,7 +490,7 @@ import { PRODUCTS } from '../data/catalog.ts';
       position: static;
     }
   }
-  @media (max-width: 520px) {
+  @media (max-width: 32.5em) {
     /* phone: picture, details and × on top; quantity and total underneath */
     :global(.line) {
       grid-template-columns: 64px 1fr 30px;

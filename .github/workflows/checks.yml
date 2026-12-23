@@ -33,8 +33,6 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
-    # trial: the two new engines report without failing the run yet
-    continue-on-error: ${{ matrix.browser != 'chromium' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -45,5 +43,8 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run smoke
+        env:
+          BROWSER: ${{ matrix.browser }}
+      - run: npm run smoke:checkout
         env:
           BROWSER: ${{ matrix.browser }}

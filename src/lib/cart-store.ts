@@ -16,13 +16,16 @@ export function readCart(): CartLine[] {
   }
 }
 
-function write(cart: CartLine[], quiet = false) {
+/** Returns false when this browser refuses to keep anything (site data blocked). */
+function write(cart: CartLine[], quiet = false): boolean {
+  let kept = true;
   try {
     localStorage.setItem(KEY, JSON.stringify(cart));
   } catch {
-    /* storage blocked (private mode etc.) — the cart just won't persist */
+    kept = false;
   }
   if (!quiet) announceCart();
+  return kept;
 }
 
 /** Tell the page (header badge, cart page) the cart changed. */
@@ -32,6 +35,7 @@ export const announceCart = () => window.dispatchEvent(new CustomEvent(EVENT, { 
  * Add a line. It is saved at once; with `quiet`, the page isn't told yet, so an
  * animation can land first and call announceCart(). Saving first means a visitor
  * who leaves mid-animation still has the item in their cart.
+ * Returns false if it could not be saved: say so instead of "added".
  */
 export const addToCart = (line: CartLine, { quiet = false } = {}) => write(addLine(readCart(), line), quiet);
 export const updateQty = (index: number, qty: number) => write(setQty(readCart(), index, qty));
@@ -41,4 +45,6 @@ export const cartCount = () => readCart().reduce((n, l) => n + l.qty, 0);
 export function onCartChange(fn: (cart: CartLine[]) => void) {
   window.addEventListener(EVENT, (e) => fn((e as CustomEvent<CartLine[]>).detail));
   window.addEventListener('storage', (e) => e.key === KEY && fn(readCart()));
+  // coming back with the Back button: the browser shows the page as it was left
+  window.addEventListener('pageshow', (e) => e.persisted && fn(readCart()));
 }
