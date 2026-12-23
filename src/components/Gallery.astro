@@ -24,7 +24,7 @@ const shots = GALLERY.map((g) => ({ g, photo: customerPhoto(g.src, g.alt, g.capt
             return (
               <li>
                 <button type="button" data-zoom={i} aria-label={`Enlarge: ${g.alt}`}>
-                  <ProductPhoto photo={photo!} widths={[320, 640, 960]} sizes="(max-width: 560px) 100vw, 33vw" />
+                  <ProductPhoto photo={photo!} widths={[320, 640, 960]} sizes="(max-width: 560px) 50vw, 33vw" />
                 </button>
                 <span class="cap">
                   {g.caption}
@@ -94,5 +94,21 @@ const shots = GALLERY.map((g) => ({ g, photo: customerPhoto(g.src, g.alt, g.capt
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
+  }
+  /* phones: two across (one with very large text), so a full gallery isn't endless */
+  @media (max-width: 35em) {
+    .shots {
+      columns: 2 8.5em;
+      column-gap: 12px;
+    }
+    .shots li {
+      margin-bottom: 12px;
+    }
+    .cap {
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 12px 10px;
+      font-size: 0.84rem;
+    }
   }
 </style>

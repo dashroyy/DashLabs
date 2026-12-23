@@ -55,7 +55,7 @@ const size = p.size;
 </div>
 
 <script>
-  import { webglOK } from '../lib/three/support.ts';
+  import { webglOK, noLoad } from '../lib/three/support.ts';
   import type { Shape } from '../lib/three/print.ts';
 
   const el = document.querySelector<HTMLElement>('[data-viewer]');
@@ -130,7 +130,7 @@ const size = p.size;
               v.edit((m) => setFinish(m, input.value === 'multi', el.dataset.color!));
             }),
           );
-        });
+        }, noLoad);
       }
 
       // Layer scrubber: slice through the part like a slicer preview
@@ -172,9 +172,9 @@ const size = p.size;
           const pickedText = document.querySelector<HTMLInputElement>('input[name="textColour"]:checked');
           if (pickedText && textHexes[pickedText.value]) textColor = textHexes[pickedText.value];
           if (note?.value) update();
-        });
+        }, noLoad);
       }
-    });
+    }, noLoad);
   });
 </script>
 
@@ -346,6 +346,28 @@ const size = p.size;
       right: 10px;
       width: 46%;
       padding: 6px 10px;
+    }
+  }
+  @media print {
+    /* a 3D canvas comes out blank on paper, so the drawing prints instead */
+    .viewer {
+      aspect-ratio: auto;
+      break-inside: avoid;
+      text-align: center;
+    }
+    .fallback,
+    .label {
+      position: static;
+    }
+    .gl-ready .fallback {
+      opacity: 1;
+    }
+    .fallback :global(svg) {
+      width: auto;
+      height: 76mm;
+    }
+    .scrub {
+      display: none;
     }
   }
 </style>

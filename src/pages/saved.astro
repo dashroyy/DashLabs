@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import ProductCard from '../components/ProductCard.astro';
-import { PRODUCTS } from '../data/catalog.ts';
+import { PRODUCTS, FEATURED } from '../data/catalog.ts';
 ---
 
 <Base title="Saved for later" description="Prints you've saved for later." noindex>
@@ -20,7 +20,7 @@ import { PRODUCTS } from '../data/catalog.ts';
       <div class="sugg" data-saved-sugg hidden>
         <h2 class="h-rule">Popular right now</h2>
         <p class="muted">Tap a heart to start your list.</p>
-        <div class="grid">{PRODUCTS.filter((p) => p.featured).map((p) => <ProductCard product={p} />)}</div>
+        <div class="grid">{FEATURED.map((p) => <ProductCard product={p} />)}</div>
       </div>
 
       <div class="grid" data-saved-grid hidden>

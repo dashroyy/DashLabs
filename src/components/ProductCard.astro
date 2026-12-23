@@ -41,8 +41,8 @@ const quick = p.purchase === 'cart' && !p.personalise?.required;
     </div>
     <div class="body">
       <span class="kind"><i></i>{cat.label}</span>
-      <H class="title">{p.name}</H>
-      <p>{p.summary}</p>
+      <H class:list={['title', { clamp: p.name.length > 60 }]}>{p.name}</H>
+      {p.summary && <p class:list={{ clamp: p.summary.length > 140 }}>{p.summary}</p>}
       <div class="foot">
         <span class="price">{p.purchase === 'quote' && <small>from </small>}{money(p.price)}</span>
         {!quick && <span class="go" aria-hidden="true">→</span>}
@@ -68,6 +68,7 @@ const quick = p.purchase === 'cart' && !p.personalise?.required;
   import { addToCart, announceCart } from '../lib/cart-store.ts';
   import { flyToCart, toast, notKept } from '../lib/fly.ts';
   import { SITE } from '../data/site.ts';
+  import { esc, short } from '../lib/html.ts';
   wireSaveButtons();
   document.querySelectorAll<HTMLButtonElement>('[data-quick-add]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -76,7 +77,7 @@ const quick = p.purchase === 'cart' && !p.personalise?.required;
       if (!addToCart({ productId: b.dataset.quickAdd!, options: {}, qty: 1 }, { quiet: true })) return notKept(wrap.dataset.name!, SITE.email);
       flyToCart(b, color).then(() => {
         announceCart();
-        toast(`<span class="t-cube"></span><span><b>${wrap.dataset.name}</b> added</span><a href="/cart/">View cart →</a>`);
+        toast(`<span class="t-cube"></span><span><b>${esc(short(wrap.dataset.name!))}</b> added</span><a href="/cart/">View cart →</a>`);
       });
     }),
   );
@@ -284,10 +285,21 @@ const quick = p.purchase === 'cart' && !p.personalise?.required;
   .body p {
     font-size: 0.9rem;
     color: var(--text-3);
-    flex: 1;
+  }
+  /* a very long name or summary must not stretch the whole row; the product page has it in full */
+  .clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+  }
+  .title.clamp {
+    line-height: 1.24; /* room for the tails of g, p and y, which would be cut off */
   }
   .foot {
     display: flex;
+    margin-top: auto;
     justify-content: space-between;
     align-items: center;
     min-height: 47px; /* same with or without the arrow, so prices line up along a row */

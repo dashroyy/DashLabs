@@ -42,7 +42,7 @@ const STEPS = [
 </section>
 
 <script>
-  import { webglOK } from '../lib/three/support.ts';
+  import { webglOK, noLoad } from '../lib/three/support.ts';
 
   const root = document.querySelector<HTMLElement>('[data-story]');
   if (root) {
@@ -104,8 +104,9 @@ const STEPS = [
       const io = new IntersectionObserver(async ([e]) => {
         if (!e.isIntersecting || v) return;
         io.disconnect();
-        const { mountViewer } = await import('../lib/three/viewer.ts');
-        v = mountViewer(root.querySelector('canvas')!, 'launcher', '#ffab2e') as unknown as V;
+        const lib = await import('../lib/three/viewer.ts').catch(noLoad);
+        if (!lib) return;
+        v = lib.mountViewer(root.querySelector('canvas')!, 'launcher', '#ffab2e') as unknown as V;
         root.classList.add('gl');
         lastStage = -1;
         update();

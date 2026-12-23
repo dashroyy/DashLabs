@@ -1,11 +1,12 @@
 ---
 // Quick search, styled as the printer's console: press / or Ctrl/⌘ K anywhere.
 // The index is built at build time from the catalog, guides and pages.
-import { PRODUCTS, categoryById, productCode } from '../data/catalog.ts';
+import { PRODUCTS, FEATURED, SPOTLIGHT, categoryById, productCode } from '../data/catalog.ts';
 import { GUIDES } from '../data/guides.ts';
 import { money } from '../lib/money.ts';
 import { FAQS } from '../data/faq.ts';
 import type { SearchItem } from '../lib/search.ts';
+import { json } from '../lib/html.ts';
 
 const index: SearchItem[] = [
   ...PRODUCTS.map((p) => ({
@@ -32,9 +33,10 @@ const index: SearchItem[] = [
   ...FAQS.map((f) => ({ t: f.q, d: f.a, h: `/faq/#${f.id}`, k: 'FAQ', c: '#3dffc5', x: 'FAQ', s: `${f.id.replace(/-/g, ' ')} ${f.a}` })),
 ];
 // shown when nothing matches
+const star = SPOTLIGHT ?? FEATURED[0];
 const popular = [
-  { t: 'Custom figurine', h: '/shop/custom-person-figurine/' },
-  { t: 'Pen Launcher', h: '/shop/pen-launcher/' },
+  { t: 'Custom orders', h: '/custom/' },
+  { t: star.name, h: `/shop/${star.slug}/` },
   { t: 'Gift finder', h: '/gifts/' },
   { t: 'Quote a 3D file', h: '/custom/#stl' },
   { t: 'Shipping', h: '/faq/#shipping' },
@@ -58,18 +60,18 @@ const popular = [
   </label>
   <ul id="search-results" class="results" data-search-results role="listbox"></ul>
   <p class="c-foot tag"><span>↑↓ move</span><span>↵ open</span><span>esc close</span></p>
-  <script type="application/json" data-search-index set:html={JSON.stringify(index)} />
-  <script type="application/json" data-search-popular set:html={JSON.stringify(popular)} />
+  <script type="application/json" data-search-index set:html={json(index)} />
+  <script type="application/json" data-search-popular set:html={json(popular)} />
 </dialog>
 
 <script>
   import { searchIndex, type SearchItem as Item } from '../lib/search.ts';
+  import { esc, short } from '../lib/html.ts';
   const dlg = document.querySelector<HTMLDialogElement>('[data-search]')!;
   const input = dlg.querySelector<HTMLInputElement>('[data-search-input]')!;
   const list = dlg.querySelector<HTMLUListElement>('[data-search-results]')!;
   const index: Item[] = JSON.parse(dlg.querySelector('[data-search-index]')!.textContent || '[]');
   const popular: { t: string; h: string }[] = JSON.parse(dlg.querySelector('[data-search-popular]')!.textContent || '[]');
-  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   let hits: Item[] = [];
   let sel = 0;
 
@@ -82,7 +84,7 @@ const popular = [
       ? hits
           .map(
             (it, i) => `<li role="option" aria-selected="${i === sel}" style="--c:${it.c}">
-              <a href="${it.h}"><span class="k">${esc(it.k)}</span><span class="t">${esc(it.t)}<small>${esc(it.d)}</small></span><span class="x">${esc(it.x)}</span></a></li>`,
+              <a href="${it.h}"><span class="k">${esc(it.k)}</span><span class="t">${esc(short(it.t, 60))}<small>${esc(it.d)}</small></span><span class="x">${esc(it.x)}</span></a></li>`,
           )
           .join('')
       : `<li class="none"><p>no match for "${esc(input.value)}". If you can describe it, I can probably <a href="/custom/">print it to order</a>.</p>

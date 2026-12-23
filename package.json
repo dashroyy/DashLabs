@@ -18,9 +18,10 @@
     "validate": "html-validate \"dist/**/*.html\"",
     "typecheck": "astro check --minimumSeverity warning && tsc --noEmit -p .",
     "check": "npm test && npm run typecheck && astro build && npm run validate && echo \"All checks passed\"",
-    "verify": "npm run check && npm run check:modes && npm run smoke && npm run smoke:checkout",
+    "verify": "npm run check && npm run check:modes && npm run check:content && npm run smoke && npm run smoke:checkout",
     "preview:bundle": "node scripts/preview-bundle.mjs",
     "check:modes": "node scripts/check-modes.mjs",
+    "check:content": "node scripts/check-content.mjs",
     "launch-check": "node scripts/launch-check.ts"
   },
   "dependencies": {

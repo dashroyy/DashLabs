@@ -141,7 +141,7 @@ const { photos, name } = Astro.props;
   .lb-slide :global(.lb-img) {
     display: block;
     max-width: min(100%, 1400px);
-    max-height: calc(100dvh - 140px);
+    max-height: calc(100dvh - 92px - 3rem); /* leaves the caption its two lines */
     width: auto;
     height: auto;
     object-fit: contain;
@@ -150,8 +150,14 @@ const { photos, name } = Astro.props;
   }
   figcaption {
     font-size: 0.9rem;
+    line-height: 1.5;
     color: var(--text-3);
     text-align: center;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
   }
   .lb-btn {
     display: grid;
@@ -191,6 +197,9 @@ const { photos, name } = Astro.props;
     }
     .lb-stage {
       inset: 64px 8px 80px;
+    }
+    .lb-slide :global(.lb-img) {
+      max-height: calc(100dvh - 156px - 3rem);
     }
   }
 </style>

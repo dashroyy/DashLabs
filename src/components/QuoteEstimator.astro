@@ -75,6 +75,7 @@ import { MATERIALS } from '../data/materials.ts';
 <script>
   import { estimate, formatHours, SHAPES, QUALITIES, type EstimateInput } from '../lib/estimate.ts';
   import { materialById, type MaterialId } from '../data/materials.ts';
+  import { money, whole } from '../lib/money.ts';
 
   const COLORS = ['var(--accent)', 'var(--accent-2)', '#7b808c', '#4a4f5b'];
 
@@ -135,7 +136,6 @@ import { MATERIALS } from '../data/materials.ts';
   for (const root of document.querySelectorAll<HTMLElement>('[data-estimator]')) {
     const form = root.querySelector<HTMLFormElement>('[data-form]')!;
     const $ = (s: string) => root.querySelector<HTMLElement>(s)!;
-    const usd = (n: number) => `$${n.toFixed(2)}`;
 
     const render = () => {
       const f = new FormData(form);
@@ -151,8 +151,8 @@ import { MATERIALS } from '../data/materials.ts';
       };
       const r = estimate(input);
       $('[data-infill-val]').textContent = `${Math.round(input.infill * 100)}%`;
-      $('[data-total]').textContent = `$${r.total}`;
-      $('[data-each]').textContent = input.qty > 1 ? `for ${input.qty} · about ${usd(r.total / input.qty)} each` : 'for one print';
+      $('[data-total]').textContent = whole(r.total);
+      $('[data-each]').textContent = input.qty > 1 ? `for ${input.qty} · about ${money((r.total * 100) / input.qty)} each` : 'for one print';
       $('[data-grams]').textContent = `${r.grams.toFixed(0)} g`;
       $('[data-hours]').textContent = formatHours(r.hours);
       $('[data-skin]').textContent = r.volume ? `${Math.round((r.shell / r.material) * 100)}%` : '—';
@@ -168,7 +168,7 @@ import { MATERIALS } from '../data/materials.ts';
         .map(([, v], i) => `<span style="width:${(v / sum) * 100}%;background:${COLORS[i]}"></span>`)
         .join('');
       $('[data-legend]').innerHTML = parts
-        .map(([n, v], i) => `<li><i style="background:${COLORS[i]}"></i>${n}<b>${usd(v)}</b></li>`)
+        .map(([n, v], i) => `<li><i style="background:${COLORS[i]}"></i>${n}<b>${money(v * 100)}</b></li>`)
         .join('');
 
       drawSlice(input.shape, input.infill, input.quality, input.h);
@@ -177,7 +177,7 @@ import { MATERIALS } from '../data/materials.ts';
       const details =
         `Print request from the estimator:\n${input.qty} × ${input.w}×${input.d}×${input.h} cm, ${shape}\n` +
         `${materialById(input.material)!.name}, ${q}, ${Math.round(input.infill * 100)}% infill\n` +
-        `Estimate shown: $${r.total}\n\nWhat is it / link to the model:`;
+        `Estimate shown: ${whole(r.total)}\n\nWhat is it / link to the model:`;
       root.querySelector<HTMLAnchorElement>('[data-request]')!.href = `/custom/?${new URLSearchParams({ details })}`;
     };
     form.addEventListener('input', render);

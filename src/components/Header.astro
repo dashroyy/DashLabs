@@ -4,7 +4,8 @@
 // full-screen menu whose links print in one after another.
 import Logo from './Logo.astro';
 import Search from './Search.astro';
-import { MAIN_LINKS, SHOP_GROUPS, LEARN_GROUP } from '../data/nav.ts';
+import { MAIN_LINKS, SHOP_GROUPS, LEARN_GROUP, inMenu } from '../data/nav.ts';
+import { short } from '../lib/html.ts';
 import { LAB_STATUS } from '../data/lab.ts';
 import { money } from '../lib/money.ts';
 
@@ -70,11 +71,11 @@ const inShop = path.startsWith('/shop');
             </a>
             <p class="g-sub">{g.sub}</p>
             <ul>
-              {g.items.map((it) => (
+              {inMenu(g).map((it) => (
                 <li>
                   <a href={it.href}>
                     <span class="sku">{it.sku}</span>
-                    <span class="nm">{it.label}</span>
+                    <span class="nm">{short(it.label, 48)}</span>
                     <span class="pr">
                       {it.quote ? 'from ' : ''}
                       {money(it.price)}
@@ -82,6 +83,11 @@ const inShop = path.startsWith('/shop');
                   </a>
                 </li>
               ))}
+              {g.items.length > inMenu(g).length && (
+                <li>
+                  <a class="g-all" href={g.href}>All {g.items.length} →</a>
+                </li>
+              )}
             </ul>
           </section>
         ))
@@ -115,11 +121,12 @@ const inShop = path.startsWith('/shop');
             <i />
             {g.label}
           </a>
-          {g.items.map((it) => (
+          {inMenu(g).map((it) => (
             <a class="m-item" href={it.href}>
-              {it.label}
+              {short(it.label, 48)}
             </a>
           ))}
+          {g.items.length > inMenu(g).length && <a class="m-item g-all" href={g.href}>All {g.items.length} →</a>}
         </section>
       ))
     }
@@ -532,6 +539,10 @@ const inShop = path.startsWith('/shop');
     left: 0;
     right: 0;
     top: 100%;
+    max-height: calc(100vh - var(--nav-h));
+    max-height: calc(100dvh - var(--nav-h)); /* a low window scrolls inside the menu */
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--overlay-solid);
     backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--line-2);
@@ -550,7 +561,7 @@ const inShop = path.startsWith('/shop');
   }
   .mega-inner {
     display: grid;
-    grid-template-columns: repeat(4, 1fr) 1.1fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.1fr);
     gap: 28px;
     max-width: 1340px;
     margin: 0 auto;
@@ -587,7 +598,7 @@ const inShop = path.startsWith('/shop');
   }
   .mega li a {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 2px 10px;
     padding: 8px 10px;
     margin-inline: -10px;
@@ -625,6 +636,10 @@ const inShop = path.startsWith('/shop');
     color: var(--text-2);
     font-size: 0.9rem;
     margin: 8px 0 16px;
+  }
+  .mega-cta .btn {
+    padding-inline: 14px;
+    text-align: center;
   }
   .mega-cta .all {
     display: block;
@@ -688,7 +703,7 @@ const inShop = path.startsWith('/shop');
   }
   .m-groups {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 22px 18px;
     padding-top: 22px;
     border-top: 1px solid var(--line);
@@ -700,6 +715,10 @@ const inShop = path.startsWith('/shop');
   }
   .m-groups .g-head {
     margin-bottom: 4px;
+  }
+  .g-all {
+    font-weight: 700;
+    color: var(--c) !important;
   }
   .m-item {
     font-size: 0.92rem;

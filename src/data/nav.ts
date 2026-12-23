@@ -1,7 +1,7 @@
 // Site navigation, built from the catalog and guides so new products show up in
 // the menus automatically.
 
-import { CATEGORIES, PRODUCTS, productCode, type CategoryId } from './catalog.ts';
+import { SHOWN_CATEGORIES, PRODUCTS, productCode, type CategoryId } from './catalog.ts';
 import { GUIDES } from './guides.ts';
 
 export interface NavItem {
@@ -34,7 +34,7 @@ export const MAIN_LINKS = [
 export const LEARN_COLOR = '#ffe14d';
 export const DEFAULT_COLOR = '#ffab2e';
 
-export const SHOP_GROUPS: NavGroup[] = CATEGORIES.map((c) => ({
+export const SHOP_GROUPS: NavGroup[] = SHOWN_CATEGORIES.map((c) => ({
   id: c.id,
   label: c.label,
   sub: c.sub,
@@ -50,6 +50,9 @@ export const SHOP_GROUPS: NavGroup[] = CATEGORIES.map((c) => ({
     color: c.color,
   })),
 }));
+
+/** What a menu lists of a category: up to six, or the first five and a link to them all. */
+export const inMenu = (g: NavGroup) => (g.items.length > 6 ? g.items.slice(0, 5) : g.items);
 
 export const LEARN_GROUP = {
   label: 'Learn',

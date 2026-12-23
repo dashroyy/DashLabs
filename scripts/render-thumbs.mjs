@@ -70,7 +70,10 @@ try {
     c.getContext('2d').drawImage(img, 0, 0);
     return c.toDataURL('image/webp', 0.82).split(',')[1];
   }, png.toString('base64'));
-  writeFileSync('public/hero-poster.webp', Buffer.from(webp, 'base64'));
+  const shape = await hp.getAttribute('[data-job="0"]', 'data-shape');
+  rmSync('public/hero', { recursive: true, force: true });
+  mkdirSync('public/hero', { recursive: true });
+  writeFileSync(`public/hero/${shape}.webp`, Buffer.from(webp, 'base64'));
   await browser.close();
   rmSync('public/thumbs', { recursive: true, force: true });
   mkdirSync('public/thumbs', { recursive: true });

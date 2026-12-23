@@ -10,6 +10,13 @@ export function webglOK(): boolean {
 }
 
 /**
+ * The 3D parts load after the page. When one can't be fetched (connection lost, or
+ * the site was updated while this page was open), the still picture or drawing just
+ * stays: `import('…').then(use, noLoad)`. Mistakes inside `use` still show up.
+ */
+export const noLoad = () => undefined;
+
+/**
  * Adaptive quality for a render loop. Call `tick(ms)` on every animation frame
  * with the time since the previous one: that interval includes everything the
  * browser had to do (our JavaScript, drawing, compositing), so it shows the

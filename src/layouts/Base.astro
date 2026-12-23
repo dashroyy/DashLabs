@@ -1,6 +1,7 @@
 ---
 // The page frame: the print chamber background, top bar, footer, and the
 // site-wide motion: sections printing in, 3D product thumbnails, card tilt.
+import { json } from '../lib/html.ts';
 import '@fontsource/unbounded/latin-500.css';
 import '@fontsource/unbounded/latin-600.css';
 import '@fontsource/unbounded/latin-700.css';
@@ -67,7 +68,7 @@ const tone = pageColor(Astro.url.pathname);
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={title ?? SITE.name} />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json" set:html={JSON.stringify(jsonld ?? org)} />
+    <script type="application/ld+json" set:html={json(jsonld ?? org)} />
     <meta name="theme-color" content="#08070d" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
@@ -96,8 +97,9 @@ const tone = pageColor(Astro.url.pathname);
     <a class="skip" href="#main">Skip to content</a>
     <noscript>
       <p class="noscript">
-        This shop needs JavaScript for the cart, the 3D previews and the tools. You can still read every page, or email
-        <a href={`mailto:${SITE.email}`}>{SITE.email}</a> to order.
+        This shop needs JavaScript for the cart, the 3D previews and the tools. You can still read every page, and the
+        order button on a product page opens your email with your choices filled in. Or write to
+        <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
       </p>
     </noscript>
     <Header />
@@ -129,7 +131,7 @@ const tone = pageColor(Astro.url.pathname);
       document.addEventListener('submit', (e) => (e.target as HTMLElement).matches('[data-no-submit]') && e.preventDefault(), true);
     </script>
     <script>
-      import { webglOK } from '../lib/three/support.ts';
+      import { webglOK, noLoad } from '../lib/three/support.ts';
 
       // Print-in: [data-print] sections build up layer by layer as they enter view.
       // (A position check, not IntersectionObserver: Chromium treats a fully
@@ -206,7 +208,7 @@ const tone = pageColor(Astro.url.pathname);
 
       // Real 3D renders for product thumbnails, generated in the browser once idle
       if (document.querySelector('[data-thumb]') && webglOK()) {
-        const go = () => import('../lib/three/viewer.ts').then((m) => m.renderThumbs());
+        const go = () => import('../lib/three/viewer.ts').then((m) => m.renderThumbs(), noLoad);
         'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 1500 }) : setTimeout(go, 300);
       }
     </script>

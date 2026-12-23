@@ -3,12 +3,14 @@
 // Add --strict to exit with an error while "must fix" items remain (for CI).
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { SITE, GIFT_WRAP_PRICE, ORDER_DELIVERY } from '../src/data/site.ts';
-import { PRODUCTS } from '../src/data/catalog.ts';
+import { PRODUCTS, categoryById } from '../src/data/catalog.ts';
+import { HERO_STILL } from '../src/data/hero.ts';
 import { GUIDES } from '../src/data/guides.ts';
 import { LAB_STATUS } from '../src/data/lab.ts';
 import { REVIEWS, GALLERY } from '../src/data/reviews.ts';
 import { RATES } from '../src/lib/estimate.ts';
 import { DEFAULT_LAUNCH } from '../src/lib/launcher.ts';
+import { money, whole } from '../src/lib/money.ts';
 
 const must: string[] = [];
 const check: string[] = [];
@@ -30,9 +32,9 @@ if (/<strong>Draft\.<\/strong>/.test(page('policies.astro'))) must.push('Policie
 if (LAB_STATUS.printers.some((p) => /^Printer \d+$/.test(p.name))) must.push('Lab status shows example printers ("Printer 01"). → src/data/lab.ts');
 
 // ── check by hand: I can't tell a placeholder number from a real one ──
-check.push(`Prices: confirm every product price and option (currently ${PRODUCTS.map((p) => `${p.name} $${(p.price / 100).toFixed(0)}`).join(', ')}). → src/data/catalog.ts`);
-check.push(`Estimator rates: $${RATES.machinePerHour}/h machine, $${RATES.handling} handling, ${RATES.margin * 100}% margin; and spool prices. → src/lib/estimate.ts, src/data/materials.ts`);
-check.push(`Gift wrap price: $${(GIFT_WRAP_PRICE / 100).toFixed(2)}. → src/data/site.ts`);
+check.push(`Prices: confirm every product price and option (currently ${PRODUCTS.map((p) => `${p.name} ${money(p.price)}`).join(', ')}). → src/data/catalog.ts`);
+check.push(`Estimator rates: ${whole(RATES.machinePerHour)}/h machine, ${whole(RATES.handling)} handling, ${RATES.margin * 100}% margin; and spool prices. → src/lib/estimate.ts, src/data/materials.ts`);
+check.push(`Gift wrap price: ${money(GIFT_WRAP_PRICE)}. → src/data/site.ts`);
 check.push(`Pen Launcher physics defaults (${DEFAULT_LAUNCH.k} N/m spring, ${DEFAULT_LAUNCH.efficiency * 100}% efficiency) are illustrative. Measure yours. → src/lib/launcher.ts`);
 const approx = PRODUCTS.filter((p) => p.size?.placeholder);
 if (approx.length) check.push(`Approximate sizes (shown with "≈") on: ${names(approx)}. → src/data/catalog.ts`);
@@ -49,6 +51,11 @@ const heic = PRODUCTS.filter((p) => existsSync(`src/photos/products/${p.slug}`) 
 if (heic.length) must.push(`HEIC photos can't be used on the web: ${names(heic)}. Export them as JPG. → src/photos/products/README.md`);
 const noPhotos = PRODUCTS.filter((p) => !p.images?.length && !hasFolderPhotos(p.slug));
 if (noPhotos.length) nice.push(`${noPhotos.length} of ${PRODUCTS.length} products have no photos yet (they show the 3D model): ${names(noPhotos)}. → src/photos/products/README.md`);
+const noSize = PRODUCTS.filter((p) => !p.size);
+if (noSize.length) nice.push(`No size on: ${names(noSize)} (their 3D view has no ruler). → src/data/catalog.ts`);
+const noStill = PRODUCTS.filter((p) => noPhotos.includes(p) && !existsSync(`public/thumbs/${p.art.shape}-${categoryById(p.category).color.replace('#', '')}.webp`)).map((p) => p.name);
+if (!existsSync(`public${HERO_STILL}`)) noStill.push('the printer on the home page');
+if (noStill.length) nice.push(`No picture yet of: ${noStill.join(', ')} (drawn in the visitor's browser instead, which is slower). Run npm run thumbs.`);
 const noCard = [...PRODUCTS.filter((p) => !existsSync(`public/og/${p.slug}.jpg`)).map((p) => p.name), ...GUIDES.filter((g) => !existsSync(`public/og/learn-${g.slug}.jpg`)).map((g) => g.title)];
 if (noCard.length) nice.push(`No share card for: ${noCard.join(', ')} (links show the generic card). Run npm run og.`);
 nice.push('After changing a product or guide name, summary, price or photos, run npm run og so link previews match.');

@@ -1,4 +1,5 @@
 ---
+import { SIGN } from '../lib/money.ts';
 // A small drawing of each guide's tool, for the Learn index.
 interface Props {
   slug: string;
@@ -40,7 +41,7 @@ const { slug } = Astro.props;
             </>
           ))}
         </g>
-        <text x="96" y="52" class="gt">$</text>
+        <text x="96" y="52" class="gt">{SIGN}</text>
       </g>
     )
   }

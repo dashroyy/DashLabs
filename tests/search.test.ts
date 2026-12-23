@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { searchIndex, queryTerms, type SearchItem } from '../src/lib/search.ts';
+import { esc, fold, json, short } from '../src/lib/html.ts';
 
 const item = (t: string, s: string, x = 'Page'): SearchItem => ({ t, d: '', h: `/${t}`, k: '', c: '', x, s });
 const INDEX = [
@@ -39,4 +40,31 @@ test('partial matches are offered when nothing has every word', () => {
 
 test('an empty query lists the start of the index', () => {
   assert.equal(searchIndex(INDEX, '  ').length, INDEX.length);
+});
+
+test('long names are cut at a word for messages and lists', () => {
+  assert.equal(short('Pen Launcher'), 'Pen Launcher');
+  assert.equal(short('Personalised Multi-Colour Articulated Crystal Dragon with Stand'), 'Personalised Multi-Colour Articulated…');
+  assert.equal(short('Desk cable dock, extra wide (black), with six slots', 38), 'Desk cable dock, extra wide (black)…');
+  assert.equal(short('Donaudampfschifffahrtsgesellschaftskapitaensmuetze', 20), 'Donaudampfschifffahr…');
+  assert.ok(short('x'.repeat(200)).length <= 45);
+});
+
+test('text put into HTML by scripts is made safe', () => {
+  assert.equal(esc(`<b class="a">Sam & Max's</b>`), '&#60;b class=&#34;a&#34;&#62;Sam &#38; Max&#39;s&#60;/b&#62;');
+});
+
+test('data in script tags cannot end the tag', () => {
+  assert.equal(json({ t: '</script><b>' }), '{"t":"\\u003c/script>\\u003cb>"}');
+  assert.deepEqual(JSON.parse(json({ t: '</script>' })), { t: '</script>' });
+});
+
+test('long reviews fold at the end of a sentence, and lose nothing', () => {
+  assert.deepEqual(fold('Flew the whole length of the office.'), ['Flew the whole length of the office.', '']);
+  const long = 'It flies really far. '.repeat(40).trim();
+  const [first, rest] = fold(long);
+  assert.ok(first.endsWith('far.') && first.length <= 320 && first.length > 160);
+  assert.equal(`${first} ${rest}`, long);
+  const [a, b] = fold('x'.repeat(900));
+  assert.equal(a + b, 'x'.repeat(900));
 });

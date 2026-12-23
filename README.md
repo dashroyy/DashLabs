@@ -14,10 +14,10 @@ and switched off; turning them on needs no code, see [docs/DEPLOY.md](docs/DEPLO
 
 ## Quick start
 
-Needs Node.js 22 or later.
+Needs Node.js 22.18 or later (the download on nodejs.org is newer).
 
 ```bash
-cd dashlabs
+cd DashLabs
 npm install
 npm run dev            # open http://localhost:4321
 npm run launch-check   # what's still a placeholder?
@@ -40,7 +40,7 @@ in Markdown) and **`src/photos/`**. Edit, save, and the dev server updates.
 | Take time off                      | `src/data/lab.ts` → `away`, or in Netlify `PUBLIC_AWAY` = `2026-12-24..2027-01-03` and redeploy | Orders stay open. Announced from a week before, ship dates skip those days, and it clears itself afterwards. |
 | Add a customer review              | `src/data/reviews.ts`                  | Real reviews only, with permission. Example inside. |
 | Add a customer-print photo         | `src/photos/gallery/` + `src/data/reviews.ts` | The gallery on /lab/ appears once there's one. |
-| Change contact email, gift wrap, shipping countries | `src/data/site.ts`    | |
+| Change contact email, gift wrap, shipping countries, currency | `src/data/site.ts` | |
 | Change your print rates            | `src/lib/estimate.ts` (`RATES`), `src/data/materials.ts` (spool prices) | Feeds the price estimator and STL quote. |
 | Pack an order / print a gift note  | Open **`/desk/`** on your site         | Paste the order email: prints a packing slip (never any prices) and the gift note card (A6), and drafts your reply (order total with shipping, shipped, review request) ready to send. Not linked anywhere; hidden from search. |
 | Reply to a customer                | `docs/EMAIL-TEMPLATES.md`              | Order total, quote, preview, shipped, review request, licence refusal. |
@@ -57,13 +57,16 @@ Copy an existing entry in `PRODUCTS` (`src/data/catalog.ts`) and change it:
 - `slug`: the web address, `/shop/<slug>/`.
 - `price` in cents, and `options` with optional `priceDelta`s (also cents).
 - `purchase: 'quote'` for work that needs a quote first; `'cart'` for fixed-price items.
-- `size` (real millimetres) for the Real size view; `personalise` for typed-in text (see the Name keychain).
+- `size` (real millimetres; optional) for the Real size view; `personalise` for typed-in text (see the Name keychain).
 - `art.shape` picks the 3D model; reuse one of the existing shapes.
 - A community design? `source: { kind: 'licensed', designer, url, licence }`. Only list designs whose licence lets
   you sell prints. **Many MakerWorld models are personal-use only.**
-- Add a line for it in `GIFT_TAGS` (`src/lib/gifts.ts`) so the gift finder knows who it suits.
+- Optional: a line in `GIFT_TAGS` (`src/lib/gifts.ts`) saying who it suits. Without one, the gift finder goes by its category.
 
-Then `npm test`: it checks ids, slugs, prices, sizes, licences and gift tags.
+Then `npm test`: it checks ids, slugs, prices, sizes and licences.
+
+Removing a product works the same way: delete its entry. Menus, filters, the home page and the gift finder follow, and
+a category with nothing in it disappears.
 
 ## Before you launch
 
@@ -117,7 +120,7 @@ src/components/    header and menus, footer, product card, viewer, tools, search
 src/pages/         every page; /learn/ holds the guides
 src/server-routes/ Stripe checkout and webhook (added automatically on Netlify builds only)
 public/            images, thumbnails (thumbs/), the hero still, fonts, icons
-scripts/           thumbnail renderer, launch check, customer journeys, browser comparison
+scripts/           thumbnail renderer, launch check, customer journeys, content check, browser comparison
 tests/             unit tests
 docs/              LAUNCH-WEEK (your checklist), DEPLOY (go live), SHOP-ROADMAP (payments plan), EMAIL-TEMPLATES
 ```
@@ -140,19 +143,20 @@ Principles that keep it maintainable:
 | `npm run dev`           | Local site at http://localhost:4321 with live reload. |
 | `npm test`              | Unit tests (catalog rules, pricing, cart, Stripe, STL, tools). |
 | `npm run build`         | Build the static site into `dist/`. |
-| `npm run smoke`         | Drive the built site like a customer: 22 journeys, every link, phone widths, in a real browser (first time: `npx playwright install chromium`). `BROWSER=webkit` (Safari, iPhones) or `BROWSER=firefox` runs them there; CI runs all three. |
+| `npm run smoke`         | Drive the built site like a customer: 28 journeys, every link, phone widths, in a real browser (first time: `npx playwright install chromium`). `BROWSER=webkit` (Safari, iPhones) or `BROWSER=firefox` runs them there; CI runs all three. |
 | `npm run smoke:checkout` | The card-payment journey with Stripe switched on and played by the test: no keys, no money. |
-| `npm run compare`       | Draws 13 pages at three sizes in Chrome and in Safari's engine (`BROWSER=firefox` for Firefox) and lists what differs, in words. |
+| `npm run compare`       | Draws the main pages at three sizes in Chrome and in Safari's engine (`BROWSER=firefox` for Firefox) and lists what differs, in words. |
 | `npm run screens`       | Pictures of the main pages, phone and desktop, in `screens/`. GitHub can make both for you: Actions → Screens → Run workflow. |
 | `npm run check`         | Everything before publishing: tests, type check, build and HTML validation. Stops at the first problem. |
 | `npm run check:modes`   | Builds and checks every setup you can switch on (direct delivery, card checkout, the Netlify payment routes). CI runs it too. |
+| `npm run check:content` | Builds throwaway shops (one product; dozens, with very long names, odd photos and long reviews) and looks for anything off the screen, cut off, broken or unreachable, at eight widths. Looks over your own pages too. |
 | `npm run preview:bundle` | After a build: a copy in `.preview/` that works from any folder, for showing the site without its own domain. |
-| `npm run verify`        | `check`, `check:modes` and the customer journeys. The full pre-publish run. |
+| `npm run verify`        | `check`, `check:modes`, `check:content` and the customer journeys. The full pre-publish run. |
 | `npm run validate`      | Check every built page's HTML (run after `npm run build`; CI runs it too). |
 | `npm run launch-check`  | List remaining placeholders. `-- --strict` fails while any must-fix item remains. |
 | `npm run thumbs`        | Re-render product thumbnails and the home-page printer still (uses the same browser as `smoke`). |
 | `npm run og`            | Re-render each product's share card (the picture in iMessage/WhatsApp/Discord link previews). Run after `thumbs`, or after changing a name, summary, price or photo. |
 | `npm run preview`       | Serve the built `dist/` locally. |
 
-GitHub runs the full set of checks (tests, type check, build, HTML, every setup, and the customer journeys in the
-engines behind Chrome, Firefox and Safari) on every change (`.github/workflows/checks.yml`).
+GitHub runs the full set of checks (tests, type check, build, HTML, every setup, awkward content, and the customer
+journeys in the engines behind Chrome, Firefox and Safari) on every change (`.github/workflows/checks.yml`).

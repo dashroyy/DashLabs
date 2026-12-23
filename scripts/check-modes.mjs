@@ -10,6 +10,7 @@
 //   card checkout on Netlify       + NETLIFY=1: also compiles /api/checkout and the webhook
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { ANY } from './picks.mjs';
 
 const OUT = '.modes';
 const read = (dir, page) => readFileSync(`${OUT}/${dir}/${page}/index.html`, 'utf8');
@@ -52,7 +53,7 @@ const MODES = [
       [['', 'shop', 'faq'].every((p) => /Orders are paused for now/.test(text(r(p)))), 'every page says orders are paused'],
       [!/taking orders/i.test(text(r(''))), 'home page does not claim to take orders'],
       [/type="submit" disabled/.test(r('cart')) && /type="submit" disabled/.test(r('custom')), 'cart and custom form cannot be sent'],
-      [!/Order today, ships/.test(text(r('shop/pen-launcher'))), 'product page promises no ship date'],
+      [!/Order today, ships/.test(text(r(`shop/${ANY.slug}`))), 'product page promises no ship date'],
     ],
   },
   {

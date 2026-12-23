@@ -4,8 +4,13 @@
 //   npm run smoke:checkout        BROWSER=webkit or firefox as for `npm run smoke`
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { BUY, CART } from './picks.mjs';
 import { serve } from './serve.mjs';
 
+if (!BUY) {
+  console.log('Everything in the shop needs a quote first, so there is nothing to pay for by card.');
+  process.exit(0);
+}
 const DIST = '.modes/checkout';
 execFileSync('npx', ['astro', 'build', '--outDir', DIST], { env: { ...process.env, PUBLIC_CHECKOUT_MODE: 'stripe', NETLIFY: '' }, stdio: ['ignore', 'ignore', 'inherit'], shell: process.platform === 'win32' });
 
@@ -45,7 +50,7 @@ await page.route('**/api/checkout', async (route) => {
 const PAY = '[data-checkout] button[type="submit"]';
 const fillCart = async () => {
   await page.goto(B + '/');
-  await page.evaluate(() => localStorage.setItem('dashlabs.cart.v1', JSON.stringify([{ productId: 'orig-pen-launcher', options: { colour: 'silk' }, qty: 2 }, { productId: 'mto-keychain', options: {}, qty: 1, note: 'DASH' }])));
+  await page.evaluate((cart) => localStorage.setItem('dashlabs.cart.v1', JSON.stringify(cart)), CART);
   await page.goto(B + '/cart/');
   await page.fill('#name', 'Sam');
   await page.fill('#email', 'sam@example.com');
@@ -63,7 +68,8 @@ await step('paying: sends the cart once, shows it is working, goes to the paymen
   await page.waitForURL('**/stripe-pretend');
   const { cart, customer, extras } = asked[0];
   expect(asked.length === 1, `asked ${asked.length} times`);
-  expect(cart.length === 2 && cart[0].productId === 'orig-pen-launcher' && cart[0].qty === 2 && cart[0].options.colour === 'silk' && cart[1].note === 'DASH', 'cart sent');
+  const { productId, options, qty } = cart[0];
+  expect(cart.length === 2 && JSON.stringify({ productId, options, qty }) === JSON.stringify(CART[0]) && cart[1].note === 'DASH', `cart sent: ${JSON.stringify(cart)}`);
   expect(!JSON.stringify(asked[0]).match(/price|total|amount/i), 'no prices are sent: the server works them out');
   expect(customer.name === 'Sam' && customer.email === 'sam@example.com' && extras.giftWrap && extras.giftNote === 'Happy birthday', 'details sent');
 });

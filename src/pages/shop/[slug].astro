@@ -9,7 +9,7 @@ import { slower } from '../../lib/shipdate.ts';
 import Reviews from '../../components/Reviews.astro';
 import { reviewsFor, ratingSummary } from '../../data/reviews.ts';
 import { PRODUCTS, categoryById, productCode, priceRange, type Product } from '../../data/catalog.ts';
-import { SITE, PROMISES } from '../../data/site.ts';
+import { SITE, PROMISES, mailForm } from '../../data/site.ts';
 import { money } from '../../lib/money.ts';
 import { existsSync } from 'node:fs';
 import { getImage } from 'astro:assets';
@@ -174,15 +174,17 @@ const sourceLabel =
         <div class="info">
           <p class="tag tag--accent">{sourceLabel}</p>
           <div class="title-row">
-            <h1 class="x3d title">{p.name}</h1>
-            <button type="button" class="save-big" data-save={p.id} aria-pressed="false" aria-label={`Save ${p.name} for later`}>
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.9 4 7.4 4c2 0 3.6 1.1 4.6 2.7C13 5.1 14.6 4 16.6 4c3.5 0 5.8 3.6 4.6 7.1-1.7 4.8-9.2 9.4-9.2 9.4z"></path></svg>
-              <span>Save</span>
-            </button>
-            <button type="button" class="save-big share" data-share aria-label={`Share ${p.name}`}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path></svg>
-              <span>Share</span>
-            </button>
+            <h1 class:list={['x3d', 'title', { long: p.name.length > 28, longer: p.name.length > 56 }]}>{p.name}</h1>
+            <div class="acts">
+              <button type="button" class="save-big" data-save={p.id} aria-pressed="false" aria-label={`Save ${p.name} for later`}>
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.9 4 7.4 4c2 0 3.6 1.1 4.6 2.7C13 5.1 14.6 4 16.6 4c3.5 0 5.8 3.6 4.6 7.1-1.7 4.8-9.2 9.4-9.2 9.4z"></path></svg>
+                <span>Save</span>
+              </button>
+              <button type="button" class="save-big share" data-share aria-label={`Share ${p.name}`}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path></svg>
+                <span>Share</span>
+              </button>
+            </div>
           </div>
           <p class="price">
             {p.purchase === 'quote' && <small>from </small>}<span data-price>{money(p.price)}</span>
@@ -192,6 +194,7 @@ const sourceLabel =
           <form
             class="buy"
             data-buy
+            {...mailForm(`${p.purchase === 'quote' ? 'Quote' : 'Order'}: ${p.name}`)}
             data-product={p.id}
             data-base={p.price}
             data-mode={p.purchase}
@@ -374,19 +377,24 @@ const sourceLabel =
     )
   }
 
-  <section class="wrap next-wrap">
-    <a class="next-print" href={`/shop/${next.slug}/`} style={`--c:${categoryById(next.category).color}`} data-print>
-      <span class="tag">Next print in the queue</span>
-      <strong>{next.name}</strong>
-      <span class="arrow" aria-hidden="true">→</span>
-    </a>
-  </section>
+  {
+    next !== p && (
+      <section class="wrap next-wrap">
+        <a class="next-print" href={`/shop/${next.slug}/`} style={`--c:${categoryById(next.category).color}`} data-print>
+          <span class="tag">Next print in the queue</span>
+          <strong>{next.name}</strong>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </section>
+    )
+  }
 </Base>
 
 <script>
   import { addToCart, announceCart } from '../../lib/cart-store.ts';
   import { SITE } from '../../data/site.ts';
   import { flyToCart, toast, notKept } from '../../lib/fly.ts';
+  import { esc, short } from '../../lib/html.ts';
   import { wireSaveButtons } from '../../lib/saved-store.ts';
   import { shipWindow, formatWindow } from '../../lib/shipdate.ts';
   import { isClosed } from '../../data/lab.ts';
@@ -401,6 +409,7 @@ const sourceLabel =
     b.addEventListener('click', () => {
       document.querySelectorAll<HTMLElement>('[data-gallery] [data-pane]').forEach((pane) => (pane.hidden = pane.dataset.pane !== b.dataset.show));
       document.querySelectorAll('[data-show]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // on phones the row can be swiped
     }),
   );
   import { money } from '../../lib/money.ts';
@@ -497,7 +506,7 @@ const sourceLabel =
     flyToCart(button, tone).then(() => {
       announceCart();
       added.hidden = false;
-      toast(`<span class="t-cube"></span><span><b>${name.replace(/</g, '&lt;')}</b> added to your cart</span><a href="/cart/">View cart →</a>`);
+      toast(`<span class="t-cube"></span><span><b>${esc(short(name))}</b> added to your cart</span><a href="/cart/">View cart →</a>`);
     });
   });
 </script>
@@ -551,8 +560,13 @@ const sourceLabel =
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    justify-content: space-between;
     gap: 8px 14px;
+  }
+  .acts {
+    flex: none;
+    display: flex;
+    gap: 14px;
+    margin-bottom: 14px; /* clear of the price when they sit below the title */
   }
   .save-big {
     flex: none;
@@ -590,6 +604,16 @@ const sourceLabel =
   }
   .title-row .title {
     flex: 1;
+    max-width: 100%;
+    /* the longest word sets the narrowest it gets: Save and Share wrap below rather than cutting a word in two */
+    overflow-wrap: break-word;
+  }
+  .title-row .long {
+    flex: 1 0 100%;
+    font-size: clamp(min(1.7rem, 9.4vw), 3.3vw, 2.4rem);
+  }
+  .title-row .longer {
+    font-size: clamp(min(1.45rem, 8vw), 2.5vw, 1.85rem);
   }
   .share:hover {
     color: var(--uv-2);
@@ -799,8 +823,9 @@ const sourceLabel =
   .next-print {
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
-    padding: 24px 28px;
+    padding: 24px 64px 24px 28px; /* clear of the arrow */
     border-radius: var(--r);
     border: 1px solid var(--line-2);
     text-decoration: none;
@@ -885,13 +910,14 @@ const sourceLabel =
     gap: 8px;
     align-items: center;
     min-height: 44px;
-    padding: 0 14px;
+    padding: 8px 14px;
     border: 1px solid var(--line-2);
     border-radius: 12px;
     background: var(--panel);
     cursor: pointer;
     font-weight: 600;
     font-size: 0.9rem;
+    line-height: 1.35;
     color: var(--text-2);
     transition:
       transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1),
@@ -936,7 +962,7 @@ const sourceLabel =
   }
   .specs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px 24px;
     margin: 0;
   }
@@ -971,6 +997,18 @@ const sourceLabel =
     .save-big span {
       display: none;
     }
+    /* any number of photos in one row to swipe, so they don't push the name and price down */
+    .g-thumbs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      margin: 10px calc(-1 * var(--gutter)) 0;
+      padding: 4px var(--gutter); /* room for the glow and the focus ring */
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+    .g-thumbs button {
+      flex: none;
+    }
     .crumbs .pos,
     .crumbs .sku,
     .crumbs .sku-sep {
@@ -983,10 +1021,19 @@ const sourceLabel =
   }
   @media (max-width: 51.25em) {
     .layout {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .gallery {
       position: static;
+    }
+  }
+  /* on paper: the product and its details, not the tools and links around it */
+  @media print {
+    .save-big,
+    .tool,
+    .more,
+    .next-wrap {
+      display: none;
     }
   }
 </style>

@@ -9,6 +9,8 @@
 // text and form fields its own way). GitHub runs it too: Actions → Screens.
 import { appendFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { PRODUCTS } from '../src/data/catalog.ts';
+import { CART } from './picks.mjs';
 import { serve } from './serve.mjs';
 
 const playwright = createRequire(import.meta.url)('playwright');
@@ -18,13 +20,9 @@ const BESIDE = process.env.BESIDE; // a second build folder: compare builds inst
 const site = await serve('dist');
 const beside = BESIDE ? await serve(BESIDE) : site;
 
-const ALL = ['/', '/shop/', '/shop/pen-launcher/', '/shop/name-keychain/', '/custom/', '/cart/', '/gifts/', '/lab/', '/learn/', '/learn/pricing/', '/learn/pen-launcher-physics/', '/faq/', '/about/'];
+const ALL = ['/', '/shop/', ...PRODUCTS.slice(0, 8).map((p) => `/shop/${p.slug}/`), '/custom/', '/cart/', '/gifts/', '/lab/', '/learn/', '/learn/pricing/', '/learn/pen-launcher-physics/', '/faq/', '/about/'];
 const PAGES = process.env.ONLY ? process.env.ONLY.split(',') : ALL; // ONLY=/,/cart/ for a quick look
 const VIEWS = { phone: [375, 812], tablet: [820, 1100], desktop: [1280, 800] };
-const CART = [
-  { productId: 'orig-pen-launcher', options: { colour: 'silk' }, qty: 2 },
-  { productId: 'mto-keychain', options: {}, qty: 1, note: 'DASH' },
-];
 
 // Firefox needs asking to draw 3D without a graphics card
 const launch = (engine) => playwright[engine].launch(engine === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true } } : {});
@@ -86,7 +84,7 @@ async function capture(engine, { url }, css) {
   await Promise.all(
     Object.entries(VIEWS).map(async ([view, [width, height]]) => {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: 'reduce', colorScheme: 'dark' });
-      await context.addInitScript((cart) => localStorage.setItem('dashlabs.cart.v1', JSON.stringify(cart)), CART);
+      await context.addInitScript((cart) => localStorage.setItem('dashlabs.cart.v1', JSON.stringify(cart)), CART ?? []);
       if (!WITH_3D) await context.addInitScript(no3D);
       const page = await context.newPage();
       for (const path of PAGES) {

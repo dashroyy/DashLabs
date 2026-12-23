@@ -197,6 +197,7 @@ body {
   -webkit-font-smoothing: antialiased;
   /* clip, not hidden: 'hidden' makes the body a scroll box and breaks every position: sticky */
   overflow-x: clip;
+  overflow-wrap: break-word; /* a word or web address wider than its box breaks instead of sticking out */
   background: transparent;
 }
 
@@ -426,7 +427,7 @@ main {
   border: 1px solid var(--line-2);
   background: var(--btn-bg);
   color: var(--white);
-  font: 600 0.93rem/1 var(--font);
+  font: 600 0.93rem/1.2 var(--font);
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -1243,8 +1244,14 @@ html.motion-off [data-print]::before {
   html.js [data-print] {
     clip-path: none !important;
   }
+  details {
+    break-inside: avoid; /* a question stays with its answer */
+  }
   details > * {
     display: block !important;
+  }
+  details::details-content {
+    content-visibility: visible !important; /* folded answers print too */
   }
   a,
   .prose a:not(.btn) {

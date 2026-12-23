@@ -14,6 +14,8 @@ soon as you save.
       `priceDelta` (`300` = +$3). Check every product and every option. Search results show the price range
       automatically.
 - [ ] **Gift wrap price.** `src/data/site.ts` → `GIFT_WRAP_PRICE` (cents; `0` makes it free).
+- [ ] **Not selling in US dollars?** `src/data/site.ts` → `currency` and `locale` (for example `GBP` and `en-GB`).
+      Prices, estimates, order emails and the order desk all follow.
 - [ ] **Your print rates.** `src/lib/estimate.ts` → `RATES` (machine $/hour, handling, margin) and
       `src/data/materials.ts` (spool prices). These drive the price estimator and the instant STL quote, and the price guide's worked example recalculates
       itself to match.
@@ -22,7 +24,7 @@ soon as you save.
 
 - [ ] **Remove or replace the example MakerWorld items** (Articulated dragon, Spiral vase). Only list community
       designs whose licence allows selling prints, and fill in the designer, licence and link. If in doubt, delete
-      the product: `src/data/catalog.ts`.
+      the product: `src/data/catalog.ts`. Nothing else needs changing: menus, filters and the home page follow.
 - [ ] **Rewrite placeholder descriptions** (Desk cable dock, and the two above if you keep them).
 - [ ] **Real sizes.** In `src/data/catalog.ts`, each product's `size` drives the "Real size" ruler in the 3D viewer.
       Measure your prints and remove `placeholder: true` once a size is right (the ≈ sign then disappears).
@@ -57,7 +59,8 @@ Phone photos straight off the camera are fine: they're resized and compressed au
 ## 5. Check everything
 
 - [ ] `npm run launch-check`: nothing left under "Must fix".
-- [ ] `npm run verify`: tests, build, HTML checks and the customer journeys all pass.
+- [ ] `npm run verify`: tests, build, HTML checks, the customer journeys and a look over every page for anything cut off
+      or broken all pass.
 - [ ] Click through the site on your phone: a product, add to cart, send a test order request to yourself.
 
 ## 6. Go live (about 10 minutes, free)

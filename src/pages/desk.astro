@@ -4,6 +4,7 @@
 // Not linked anywhere, kept out of search engines and the sitemap.
 import Base from '../layouts/Base.astro';
 import { SITE } from '../data/site.ts';
+import { SIGN } from '../lib/money.ts';
 ---
 
 <Base title="Order desk" description="Packing slips and gift cards for DashLabs orders." noindex cta={false}>
@@ -72,7 +73,7 @@ import { SITE } from '../data/site.ts';
             <label><input type="radio" name="reply" value="review" /> Review request</label>
           </div>
           <div class="row3" data-for="total">
-            <div class="field"><label for="r-ship">Shipping ($)</label><input id="r-ship" type="text" inputmode="decimal" placeholder="6.50" data-r="ship" /></div>
+            <div class="field"><label for="r-ship">Shipping ({SIGN})</label><input id="r-ship" type="text" inputmode="decimal" placeholder="6.50" data-r="ship" /></div>
             <div class="field"><label for="r-by">Ships by</label><input id="r-by" type="text" placeholder="Fri 21 Nov" data-r="by" /></div>
           </div>
           <div class="field" data-for="shipped" hidden><label for="r-track">Tracking</label><input id="r-track" type="text" placeholder="Link or number" data-r="track" /></div>
@@ -95,8 +96,9 @@ import { SITE } from '../data/site.ts';
 
 <script>
   import { parseOrderText, replyDraft, type ReplyKind } from '../lib/desk.ts';
+  import { esc } from '../lib/html.ts';
+  import { readMoney } from '../lib/money.ts';
   const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
-  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const orderBox = $<HTMLTextAreaElement>('[data-order]');
   const g = (k: string) => $<HTMLInputElement>(`[data-g="${k}"]`);
 
@@ -130,9 +132,8 @@ import { SITE } from '../data/site.ts';
     const kind = (document.querySelector<HTMLInputElement>('input[name="reply"]:checked')?.value ?? 'total') as ReplyKind;
     document.querySelectorAll<HTMLElement>('[data-for]').forEach((el) => (el.hidden = el.dataset.for !== kind));
     const o = parseOrderText(orderBox.value);
-    const ship = parseFloat(r('ship').value.replace(/[^\d.]/g, ''));
     const d = replyDraft(kind, o, {
-      shipping: Number.isFinite(ship) ? Math.round(ship * 100) : undefined,
+      shipping: readMoney(r('ship').value) ?? undefined,
       shipBy: r('by').value,
       tracking: r('track').value,
       signOff: r('sign').value,

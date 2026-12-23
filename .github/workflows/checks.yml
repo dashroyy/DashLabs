@@ -1,6 +1,6 @@
 # Checks the site on every change: tests, type check, build, HTML, every
-# switchable setup, and the customer journeys in the engines behind Chrome,
-# Firefox and Safari (iPhones). It never deploys anything (Netlify does that
+# switchable setup, awkward content, and the customer journeys in the engines
+# behind Chrome, Firefox and Safari (iPhones). It never deploys anything (Netlify does that
 # from the main branch).
 name: Checks
 
@@ -26,6 +26,19 @@ jobs:
       - run: npm run build
       - run: npm run validate
       - run: npm run check:modes
+
+  content:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check:content
 
   journeys:
     runs-on: ubuntu-latest

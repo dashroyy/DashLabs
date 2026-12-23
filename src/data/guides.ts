@@ -1,4 +1,6 @@
 // The Learn section. Order here = order on /learn/ and the "next guide" links.
+import { SPOTLIGHT } from './catalog.ts';
+
 export const GUIDES = [
   {
     slug: 'materials',
@@ -24,7 +26,9 @@ export const GUIDES = [
     summary: 'How a spring turns a pull-back into a pen flying across the room, and how far it goes.',
     idea: 'Spring energy becomes speed; speed and angle decide range.',
     tool: 'Launch lab',
-    cta: { text: 'Now try it for real.', label: 'Get a Pen Launcher', href: '/shop/pen-launcher/' },
+    cta: SPOTLIGHT
+      ? { text: 'Now try it for real.', label: `Get a ${SPOTLIGHT.name}`, href: `/shop/${SPOTLIGHT.slug}/` }
+      : { text: 'Got an idea for a gadget?', label: 'Pitch it', href: '/custom/' },
     minutes: 6,
   },
   {

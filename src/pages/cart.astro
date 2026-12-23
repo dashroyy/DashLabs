@@ -4,7 +4,7 @@ import { CHECKOUT_MODE, GIFT_WRAP_PRICE, GIFT_NOTE_MAX, ORDER_DELIVERY } from '.
 import { money } from '../lib/money.ts';
 import { LAB_STATUS } from '../data/lab.ts';
 import ProductCard from '../components/ProductCard.astro';
-import { PRODUCTS } from '../data/catalog.ts';
+import { FEATURED } from '../data/catalog.ts';
 ---
 
 <Base cta={false} title="Cart" description="Your DashLabs order." noindex>
@@ -31,7 +31,7 @@ import { PRODUCTS } from '../data/catalog.ts';
           </div>
         </div>
         <h2 class="h-rule sugg-h">Popular right now</h2>
-        <div class="grid">{PRODUCTS.filter((p) => p.featured).map((p) => <ProductCard product={p} />)}</div>
+        <div class="grid">{FEATURED.map((p) => <ProductCard product={p} />)}</div>
       </div>
 
       <div class="layout" data-full hidden>
@@ -108,12 +108,12 @@ import { PRODUCTS } from '../data/catalog.ts';
   import { addToCart, clearCart } from '../lib/cart-store.ts';
   import { money } from '../lib/money.ts';
   import { productById, categoryById } from '../data/catalog.ts';
-  import { webglOK } from '../lib/three/support.ts';
+  import { webglOK, noLoad } from '../lib/three/support.ts';
+  import { esc } from '../lib/html.ts';
   const gl = webglOK();
 
   const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const list = $('[data-lines]');
-  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
   const giftBox = document.querySelector<HTMLInputElement>('[data-gift]')!;
   const giftOn = () => giftBox.checked;
@@ -167,7 +167,7 @@ import { PRODUCTS } from '../data/catalog.ts';
       })
       .join('');
     // the 3D code (~500 KB) only loads when there are items to draw
-    if (gl && list.querySelector('[data-thumb]')) import('../lib/three/viewer.ts').then((m) => m.renderThumbs(list));
+    if (gl && list.querySelector('[data-thumb]')) import('../lib/three/viewer.ts').then((m) => m.renderThumbs(list), noLoad);
   }
 
   let undo: ReturnType<typeof readCart>[number] | null = null;
@@ -281,10 +281,11 @@ import { PRODUCTS } from '../data/catalog.ts';
     padding: 0;
     display: grid;
     gap: 12px;
+    container-type: inline-size;
   }
   :global(.line) {
     display: grid;
-    grid-template-columns: 72px 1fr auto auto auto;
+    grid-template-columns: 72px minmax(0, 1fr) auto auto auto;
     gap: 16px;
     align-items: center;
     padding: 16px;
@@ -304,6 +305,7 @@ import { PRODUCTS } from '../data/catalog.ts';
   }
   :global(.line .meta) {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
     min-width: 0;
   }
@@ -490,10 +492,11 @@ import { PRODUCTS } from '../data/catalog.ts';
       position: static;
     }
   }
-  @media (max-width: 32.5em) {
-    /* phone: picture, details and × on top; quantity and total underneath */
+  @container (max-width: 37.5em) {
+    /* a narrow list (phones, and small laptops with the summary beside it):
+       picture, details and × on top; quantity and total underneath */
     :global(.line) {
-      grid-template-columns: 64px 1fr 30px;
+      grid-template-columns: 64px minmax(0, 1fr) 30px;
       gap: 12px;
       align-items: start;
     }

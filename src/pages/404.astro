@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { SPOTLIGHT } from '../data/catalog.ts';
 ---
 
 <Base cta={false} title="Not found">
@@ -20,7 +21,7 @@ import Base from '../layouts/Base.astro';
         <span class="tag">Or try</span>
         <a href="/custom/">Custom orders</a>
         <a href="/gifts/">Gift finder</a>
-        <a href="/shop/pen-launcher/">Pen Launcher</a>
+        {SPOTLIGHT && <a href={`/shop/${SPOTLIGHT.slug}/`}>{SPOTLIGHT.name}</a>}
         <a href="/learn/">Guides</a>
         <a href="/">Home</a>
       </nav>
@@ -47,14 +48,14 @@ import Base from '../layouts/Base.astro';
     hint.hidden = false;
   }
 
-  import { webglOK } from '../lib/three/support.ts';
+  import { webglOK, noLoad } from '../lib/three/support.ts';
   const el = document.querySelector<HTMLElement>('[data-mess]');
   if (el && webglOK()) {
     import('../lib/three/viewer.ts').then(({ mountViewer }) => {
       const v = mountViewer(el.querySelector('canvas')!, 'spaghetti', '#ffab2e');
       v.reveal(4);
       el.classList.add('ready');
-    });
+    }, noLoad);
   }
 </script>
 

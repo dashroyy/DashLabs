@@ -5,7 +5,7 @@ import ProductArt from '../components/ProductArt.astro';
 import PrintHero from '../components/PrintHero.astro';
 import ModelViewer from '../components/ModelViewer.astro';
 import LabStatus from '../components/LabStatus.astro';
-import { PRODUCTS, CATEGORIES, productById } from '../data/catalog.ts';
+import { PRODUCTS, SHOWN_CATEGORIES, FEATURED, SPOTLIGHT as launcher } from '../data/catalog.ts';
 import { GUIDES } from '../data/guides.ts';
 import { LAB_STATUS, leadTimeDays } from '../data/lab.ts';
 import { SITE } from '../data/site.ts';
@@ -13,8 +13,6 @@ import { MATERIALS } from '../data/materials.ts';
 import { money } from '../lib/money.ts';
 import { thumbSrc } from '../data/thumbs.ts';
 
-const featured = PRODUCTS.filter((p) => p.featured);
-const launcher = productById('orig-pen-launcher')!;
 const [lo, hi] = leadTimeDays(LAB_STATUS.queuedJobs, LAB_STATUS.printers);
 const firstOf = (id: string) => PRODUCTS.find((p) => p.category === id)!;
 
@@ -71,11 +69,11 @@ const ticker = [
     <div class="wrap">
       <div class="head" data-print>
         <h2 class="h-rule">What I print</h2>
-        <a href="/shop/">See all {PRODUCTS.length} items →</a>
+        <a href="/shop/">{PRODUCTS.length > 1 ? `See all ${PRODUCTS.length} items` : 'To the shop'} →</a>
       </div>
-      <div class="cats">
+      <div class="cats" style={`--cols:${Math.max(3, SHOWN_CATEGORIES.length)}`}>
         {
-          CATEGORIES.map((c, i) => {
+          SHOWN_CATEGORIES.map((c, i) => {
             const p = firstOf(c.id);
             const n = PRODUCTS.filter((x) => x.category === c.id).length;
             return (
@@ -114,30 +112,34 @@ const ticker = [
         <h2 class="h-rule">Off the print bed</h2>
         <a href="/shop/">Shop everything →</a>
       </div>
-      <div class="grid">{featured.map((p) => <ProductCard product={p} />)}</div>
+      <div class="grid">{FEATURED.map((p) => <ProductCard product={p} />)}</div>
     </div>
   </section>
 
   <!-- PEN LAUNCHER -->
-  <section class="section">
-    <div class="wrap spot" style="--tone:#ffab2e">
-      <div class="spot-3d">
-        <ModelViewer product={launcher} color="#ff8a1f" />
-      </div>
-      <div class="spot-copy" data-print>
-        <p class="kicker"><span class="dot"></span>DashLabs original</p>
-        <h2 class="spot-title x3d">The Pen<br /><span class="hot">Launcher</span></h2>
-        <p class="lede">
-          Designed, prototyped and tested in the lab. Load a standard ballpoint, pull back, and send it across the room.
-          Spin it, watch it print, then try the launch lab to see how far yours will fly.
-        </p>
-        <div class="actions">
-          <a class="btn btn--primary" href={`/shop/${launcher.slug}/`}>Get one · {money(launcher.price)}</a>
-          <a class="btn" href="/learn/pen-launcher-physics/">Launch lab</a>
+  {
+    launcher && (
+      <section class="section">
+        <div class="wrap spot" style="--tone:#ffab2e">
+          <div class="spot-3d">
+            <ModelViewer product={launcher} color="#ff8a1f" />
+          </div>
+          <div class="spot-copy" data-print>
+            <p class="kicker"><span class="dot"></span>DashLabs original</p>
+            <h2 class="spot-title x3d">The Pen<br /><span class="hot">Launcher</span></h2>
+            <p class="lede">
+              Designed, prototyped and tested in the lab. Load a standard ballpoint, pull back, and send it across the room.
+              Spin it, watch it print, then try the launch lab to see how far yours will fly.
+            </p>
+            <div class="actions">
+              <a class="btn btn--primary" href={`/shop/${launcher.slug}/`}>Get one · {money(launcher.price)}</a>
+              <a class="btn" href="/learn/pen-launcher-physics/">Launch lab</a>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
-  </section>
+      </section>
+    )
+  }
 
   <!-- LAB STATUS -->
   <section class="section tight" id="lab-status">
@@ -316,7 +318,7 @@ const ticker = [
   /* category tiles */
   .cats {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(var(--cols), 1fr);
     gap: 22px;
   }
   .cat {

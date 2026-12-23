@@ -5,9 +5,9 @@
 // With ORDER_DELIVERY 'netlify-form', sendRequest() posts it straight to you
 // instead and only falls back to this dialog if that fails.
 import { deliver, type Delivery } from './deliver.ts';
+import { esc } from './html.ts';
 import { PROMISES } from '../data/site.ts';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export interface SendOptions {
   title: string;

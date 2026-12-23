@@ -7,23 +7,20 @@ import * as THREE from 'three';
 import { buildModel, setCut, modelHeight, calm, LAYER_H, type Shape } from './print.ts';
 import { governor } from './support.ts';
 
+export interface HeroJob {
+  shape: Shape;
+  color: string;
+  name: string;
+}
+
 export interface HeroStatus {
-  index: number; // position in HERO_QUEUE
+  index: number; // position in the queue
   model: string;
   layer: number;
   layers: number;
   phase: 'heating' | 'printing' | 'done' | 'ejecting';
   temp: number;
 }
-
-export const HERO_QUEUE: { shape: Shape; color: string; name: string }[] = [
-  { shape: 'vase', color: '#9b6bff', name: 'Spiral vase' },
-  { shape: 'launcher', color: '#ffab2e', name: 'Pen Launcher' },
-  { shape: 'bust', color: '#ff6ec7', name: 'Mini-Me figurine' },
-  { shape: 'dog', color: '#3dffc5', name: 'Pet portrait' },
-  { shape: 'dragon', color: 'rainbow', name: 'Articulated dragon' },
-  { shape: 'keychain', color: '#3dffc5', name: 'Name keychain' },
-];
 
 function gridTexture() {
   const s = 512;
@@ -55,7 +52,7 @@ function gridTexture() {
   return t;
 }
 
-export function mountHero(canvas: HTMLCanvasElement, onStatus?: (s: HeroStatus) => void, onGiveUp?: () => void) {
+export function mountHero(canvas: HTMLCanvasElement, queue: HeroJob[], onStatus?: (s: HeroStatus) => void, onGiveUp?: () => void) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   // phones: fewer pixels and a smaller shadow map keep it smooth and cool
   const small = Math.min(innerWidth, innerHeight) < 700;
@@ -157,7 +154,7 @@ export function mountHero(canvas: HTMLCanvasElement, onStatus?: (s: HeroStatus) 
 
   // job state
   let idx = 0;
-  let model: THREE.Group = buildModel(HERO_QUEUE[0].shape, HERO_QUEUE[0].color);
+  let model: THREE.Group = buildModel(queue[0].shape, queue[0].color);
   let height = modelHeight(model);
   let radius = 0.5;
   scene.add(model);
@@ -179,9 +176,9 @@ export function mountHero(canvas: HTMLCanvasElement, onStatus?: (s: HeroStatus) 
   const nextJob = () => {
     scene.remove(model);
     model.traverse((o) => (o as THREE.Mesh).geometry?.dispose?.());
-    idx = pending ?? (idx + 1) % HERO_QUEUE.length;
+    idx = pending ?? (idx + 1) % queue.length;
     pending = null;
-    model = buildModel(HERO_QUEUE[idx].shape, HERO_QUEUE[idx].color);
+    model = buildModel(queue[idx].shape, queue[idx].color);
     scene.add(model);
     fit();
     spin = 0;
@@ -305,7 +302,7 @@ export function mountHero(canvas: HTMLCanvasElement, onStatus?: (s: HeroStatus) 
       const layers = Math.round(height / LAYER_H);
       onStatus({
         index: idx,
-        model: HERO_QUEUE[idx].name,
+        model: queue[idx].name,
         layer: phase === 'printing' ? Math.round(Math.min(cut, height) / LAYER_H) : phase === 'heating' ? 0 : layers,
         layers,
         phase,
@@ -363,7 +360,7 @@ export function mountHero(canvas: HTMLCanvasElement, onStatus?: (s: HeroStatus) 
     /** Eject the current part and print this one next. */
     printNow(i: number) {
       if (i === idx && phase !== 'ejecting') return;
-      pending = ((i % HERO_QUEUE.length) + HERO_QUEUE.length) % HERO_QUEUE.length;
+      pending = ((i % queue.length) + queue.length) % queue.length;
       if (phase !== 'ejecting') ((phase = 'ejecting'), (phaseT = 0));
       if (calm()) {
         nextJob();

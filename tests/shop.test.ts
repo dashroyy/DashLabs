@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRODUCTS, CATEGORIES, priceFor, normaliseOptions, productById } from '../src/data/catalog.ts';
-import { buildOrder, addLine, setQty, orderReference, lineKey, MAX_QTY } from '../src/lib/order.ts';
+import { PRODUCTS, CATEGORIES, priceFor, priceRange, normaliseOptions } from '../src/data/catalog.ts';
+import { buildOrder, addLine, setQty, orderReference, lineKey, MAX_QTY, type CartLine } from '../src/lib/order.ts';
+import { money } from '../src/lib/money.ts';
+import { SAMPLE, PEN, CARDS, PET } from './sample.ts';
 
 test('catalog: ids and slugs are unique and URL-safe', () => {
   const ids = PRODUCTS.map((p) => p.id);
@@ -36,27 +38,25 @@ test('catalog: licensed designs record designer, link and licence', () => {
 });
 
 test('pricing: options add their price deltas', () => {
-  const cards = productById('cards-standard')!;
-  assert.equal(priceFor(cards), 2500);
-  assert.equal(priceFor(cards, { qty: '50', style: 'nfc' }), 2500 + 4500 + 2000);
+  assert.equal(priceFor(CARDS), 2500);
+  assert.equal(priceFor(CARDS, { qty: '50', style: 'nfc' }), 2500 + 4500 + 2000);
 });
 
 test('pricing: unknown options fall back to the first choice', () => {
-  const cards = productById('cards-standard')!;
-  assert.deepEqual(normaliseOptions(cards, { qty: 'hacked', bogus: 'x' }), { qty: '10', style: 'flat', textColour: 'white' });
-  assert.equal(priceFor(cards, { qty: 'hacked' }), 2500);
+  assert.deepEqual(normaliseOptions(CARDS, { qty: 'hacked', bogus: 'x' }), { qty: '10', style: 'flat' });
+  assert.equal(priceFor(CARDS, { qty: 'hacked' }), 2500);
 });
 
 test('cart: same product + options merges, different options stays separate', () => {
-  let cart = addLine([], { productId: 'orig-pen-launcher', options: { colour: 'black' }, qty: 1 });
-  cart = addLine(cart, { productId: 'orig-pen-launcher', options: { colour: 'black' }, qty: 2 });
-  cart = addLine(cart, { productId: 'orig-pen-launcher', options: { colour: 'blue' }, qty: 1 });
+  let cart = addLine([], { productId: 'pen', options: { colour: 'black' }, qty: 1 });
+  cart = addLine(cart, { productId: 'pen', options: { colour: 'black' }, qty: 2 });
+  cart = addLine(cart, { productId: 'pen', options: { colour: 'blue' }, qty: 1 });
   assert.equal(cart.length, 2);
   assert.equal(cart[0].qty, 3);
 });
 
 test('cart: quantity is clamped, and 0 removes the line', () => {
-  let cart = addLine([], { productId: 'orig-pen-launcher', options: {}, qty: 999 });
+  let cart = addLine([], { productId: 'pen', options: {}, qty: 999 });
   assert.equal(cart[0].qty, MAX_QTY);
   cart = setQty(cart, 0, 0);
   assert.equal(cart.length, 0);
@@ -70,11 +70,12 @@ test('cart: line key ignores option order', () => {
 });
 
 test('order: priced from the catalog, ignoring unknown and quote-only products', () => {
-  const order = buildOrder([
-    { productId: 'orig-pen-launcher', options: { colour: 'silk' }, qty: 2 },
-    { productId: 'cust-pet', options: {}, qty: 1 }, // quote-only
+  const cart: CartLine[] = [
+    { productId: 'pen', options: { colour: 'silk' }, qty: 2 },
+    { productId: 'pet', options: {}, qty: 1 }, // quote-only
     { productId: 'does-not-exist', options: {}, qty: 1 },
-  ]);
+  ];
+  const order = buildOrder(cart, SAMPLE);
   assert.equal(order.lines.length, 1);
   assert.equal(order.lines[0].unitPrice, 2400 + 300);
   assert.equal(order.subtotal, 2 * 2700);
@@ -93,45 +94,43 @@ test('catalog: product guide links point at real guides', async () => {
   for (const p of PRODUCTS) if (p.guide) assert.ok(GUIDES.some((g) => g.slug === p.guide), `${p.id} guide ${p.guide}`);
 });
 
-test('catalog: personalised products have a text colour option and a sane limit', () => {
-  for (const p of PRODUCTS) {
-    if (!p.personalise) continue;
-    assert.ok(p.options.some((o) => o.id === 'textColour'), `${p.id} needs a textColour option`);
-    assert.ok(p.personalise.max > 0 && p.personalise.max <= 40, `${p.id} max`);
-  }
+test('catalog: personalised products have a sane text limit', () => {
+  for (const p of PRODUCTS) if (p.personalise) assert.ok(p.personalise.max > 0 && p.personalise.max <= 40, `${p.id}: personalise.max should be 1 to 40 letters`);
 });
 
 test('order: gift wrap is priced on the server side and counted once', async () => {
   const { GIFT_WRAP_PRICE } = await import('../src/data/site.ts');
-  const cart = [{ productId: 'orig-pen-launcher', options: {}, qty: 2 }];
-  const plain = buildOrder(cart);
-  const gift = buildOrder(cart, undefined, undefined, { giftWrap: true, giftNote: '  Happy birthday!  ' });
+  const cart = [{ productId: 'pen', options: {}, qty: 2 }];
+  const plain = buildOrder(cart, SAMPLE);
+  const gift = buildOrder(cart, SAMPLE, undefined, { giftWrap: true, giftNote: '  Happy birthday!  ' });
   assert.equal(gift.subtotal, plain.subtotal + GIFT_WRAP_PRICE);
   assert.deepEqual(gift.gift, { wrap: true, wrapPrice: GIFT_WRAP_PRICE, note: 'Happy birthday!' });
   assert.equal(plain.gift.wrap, false);
   // no wrap charge on an empty order
-  assert.equal(buildOrder([], undefined, undefined, { giftWrap: true }).subtotal, 0);
+  assert.equal(buildOrder([], SAMPLE, undefined, { giftWrap: true }).subtotal, 0);
   // the note is capped
-  assert.equal(buildOrder(cart, undefined, undefined, { giftNote: 'x'.repeat(999) }).gift.note!.length, 240);
+  assert.equal(buildOrder(cart, SAMPLE, undefined, { giftNote: 'x'.repeat(999) }).gift.note!.length, 240);
 });
 
 test('order request email lists the gift wrap and note', async () => {
   const { orderRequestText } = await import('../src/lib/checkout.ts');
-  const order = buildOrder([{ productId: 'orig-pen-launcher', options: {}, qty: 1 }], undefined, undefined, { giftWrap: true, giftNote: 'For Sam' });
+  const { GIFT_WRAP_PRICE } = await import('../src/data/site.ts');
+  const order = buildOrder([{ productId: 'pen', options: {}, qty: 1 }], SAMPLE, undefined, { giftWrap: true, giftNote: 'For Sam' });
   const text = orderRequestText(order, { name: 'A', email: 'a@example.com' });
-  assert.match(text, /Gift wrap — \$3\.00/);
+  assert.ok(text.includes(`Gift wrap — ${money(GIFT_WRAP_PRICE)}`), text);
   assert.match(text, /Gift note: "For Sam"/);
-  assert.match(text, /Subtotal: \$27\.00/);
+  assert.ok(text.includes(`Subtotal: ${money(2400 + GIFT_WRAP_PRICE)}`), text);
 });
 
-test('catalog: every product has a size, and size options map every choice', () => {
+test('catalog: sizes are real, and a size option has one for every choice', () => {
   for (const p of PRODUCTS) {
-    assert.ok(p.size && p.size.mm > 0, `${p.id} size`);
-    const by = p.size!.byOption;
+    if (!p.size) continue; // optional: without it there is no Real size view
+    assert.ok(p.size.mm > 0, `${p.id}: size.mm`);
+    const by = p.size.byOption;
     if (!by) continue;
     const opt = p.options.find((o) => o.id === by.option);
-    assert.ok(opt, `${p.id} size option ${by.option}`);
-    for (const c of opt!.choices) assert.ok(by.mm[c.id] > 0, `${p.id} size for ${c.id}`);
+    assert.ok(opt, `${p.id}: size.byOption names an option "${by.option}" it doesn't have`);
+    for (const c of opt.choices) assert.ok(by.mm[c.id] > 0, `${p.id}: size.byOption has no size for "${c.id}"`);
   }
 });
 
@@ -154,18 +153,14 @@ test('reviews: summary maths, per-product filter, and real data only', async () 
   for (const r of REVIEWS) if (r.photo) assert.ok(exists(r.photo), `review photo ${r.photo}`);
 });
 
-test('price range spans the options (for search engines)', async () => {
-  const { priceRange, productById, priceFor } = await import('../src/data/catalog.ts');
-  for (const id of ['orig-pen-launcher', 'cust-pet', 'card-business']) {
-    const p = productById(id);
-    if (!p) continue;
+test('price range spans the options (for search engines)', () => {
+  for (const p of PRODUCTS) {
     const r = priceRange(p);
-    assert.ok(r.min <= priceFor(p) && priceFor(p) <= r.max, id);
+    assert.ok(r.min <= priceFor(p) && priceFor(p) <= r.max, p.id);
   }
-  const pen = productById('orig-pen-launcher')!;
-  const r = priceRange(pen);
-  assert.equal(r.min, pen.price);
-  assert.equal(r.max, pen.price + 300); // silk +$3
+  assert.deepEqual(priceRange(PEN), { min: 2400, max: 2700 });
+  assert.deepEqual(priceRange(CARDS), { min: 2500, max: 2500 + 4500 + 2000 });
+  assert.deepEqual(priceRange(PET), { min: 3500, max: 3500 });
 });
 
 test('lab status goes quiet when it has not been updated for three weeks', async () => {

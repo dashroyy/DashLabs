@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { checkPart, overall, overhang, bridge, wall, clearance, DEFAULT_PART } from '../src/lib/design.ts';
 import { PLACES, fit, materialsFor } from '../src/lib/care.ts';
 import { PHOTO_ITEMS, readiness } from '../src/lib/photos.ts';
-import { suggest, GIFT_TAGS, WHO, VIBE, BUDGET } from '../src/lib/gifts.ts';
+import { suggest, tagsFor, WHO, VIBE, BUDGET } from '../src/lib/gifts.ts';
 import { PRODUCTS } from '../src/data/catalog.ts';
+import { SAMPLE } from './sample.ts';
 import { materialById } from '../src/data/materials.ts';
 import { GUIDES } from '../src/data/guides.ts';
 
@@ -51,8 +52,8 @@ test('photos: ready only when every required shot is ticked', () => {
   assert.equal(readiness([]).done, 0);
 });
 
-test('gifts: every product is tagged, and every answer gets suggestions', () => {
-  for (const p of PRODUCTS) assert.ok(GIFT_TAGS[p.id], `${p.id} needs gift tags in src/lib/gifts.ts`);
+test('gifts: every product suits someone, and every answer gets suggestions', () => {
+  for (const p of PRODUCTS) assert.ok(tagsFor(p).who.length && tagsFor(p).vibe.length, `${p.id}: GIFT_TAGS in src/lib/gifts.ts needs a "who" and a "vibe" (or remove its line)`);
   for (const w of WHO) for (const v of VIBE) for (const b of BUDGET) {
     const picks = suggest({ who: w.id, vibe: v.id, budget: b.id });
     assert.ok(picks.length > 0 && picks.length <= 3, `${w.id}/${v.id}/${b.id}`);
@@ -63,9 +64,12 @@ test('gifts: every product is tagged, and every answer gets suggestions', () => 
 });
 
 test('gifts: budget is respected when anything fits it', () => {
-  const picks = suggest({ who: 'kid', vibe: 'fun', budget: '30' });
+  const picks = suggest({ who: 'kid', vibe: 'fun', budget: '30' }, SAMPLE);
   assert.ok(picks.every((p) => !p.overBudget && p.product.price <= 3000));
-  assert.equal(picks[0].product.id, 'mto-flexi-dragon'); // kid + fun, cheapest full match
+  assert.equal(picks[0].product.id, 'keychain'); // made to order suits kid + fun; the cheapest comes first
+  // nothing fits the budget: the closest prices, marked as over it
+  const tight = suggest({ who: 'partner', vibe: 'sentimental', budget: '15' }, SAMPLE.filter((p) => p.price > 1500));
+  assert.ok(tight.length && tight.every((p) => p.overBudget));
 });
 
 test('guides: slugs are unique and every guide says where to go next', () => {

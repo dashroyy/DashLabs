@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { scaleProps } from './scale.ts';
-import { governor } from './support.ts';
+import { governor, noLoad } from './support.ts';
 import { buildModel, setCut, setFilament, setLook, modelHeight, calm, LAYER_H, type Shape } from './print.ts';
 
 function stage(renderer: THREE.WebGLRenderer) {
@@ -337,8 +337,8 @@ export function renderThumbs(root: ParentNode = document) {
       const model = buildModel(el.dataset.shape as Shape, el.dataset.color || '#ffab2e');
       if (text) {
         // personalised items show the customer's own text
-        const { applyText, cleanText } = await import('./text.ts');
-        await applyText(model, cleanText(text, 40), el.dataset.textColor || '#ece6da');
+        const lib = await import('./text.ts').catch(noLoad);
+        if (lib) await lib.applyText(model, lib.cleanText(text, 40), el.dataset.textColor || '#ece6da');
       }
       model.rotation.y = -0.55;
       scene.add(model);

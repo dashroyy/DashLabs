@@ -1,13 +1,13 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ProductCard from '../../components/ProductCard.astro';
-import { CATEGORIES, PRODUCTS } from '../../data/catalog.ts';
+import { SHOWN_CATEGORIES, PRODUCTS } from '../../data/catalog.ts';
 ---
 
 <Base title="Shop" description="Custom figurines, printed business cards, DashLabs originals and made-to-order prints.">
   <section class="section top">
     <div class="wrap">
-      <p class="kicker"><span class="dot"></span>Printed to order · {PRODUCTS.length} items</p>
+      <p class="kicker"><span class="dot"></span>Printed to order · {PRODUCTS.length} {PRODUCTS.length === 1 ? 'item' : 'items'}</p>
       <h1 class="x3d">Everything <span class="hot">I print</span></h1>
       <p class="lede">
         Every item is printed to order in the colour you choose, so nothing sits in a warehouse. Custom pieces start
@@ -18,7 +18,7 @@ import { CATEGORIES, PRODUCTS } from '../../data/catalog.ts';
       <div class="filters" role="group" aria-label="Filter by category">
         <button type="button" data-filter="all" aria-pressed="true" style="--c:var(--hot-2)"><i></i>All <span>{PRODUCTS.length}</span></button>
         {
-          CATEGORIES.map((c) => (
+          SHOWN_CATEGORIES.map((c) => (
             <button type="button" data-filter={c.id} aria-pressed="false" style={`--c:${c.color}`}>
               <i />
               {c.label} <span>{PRODUCTS.filter((p) => p.category === c.id).length}</span>

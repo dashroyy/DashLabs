@@ -5,6 +5,7 @@ import { reviewsFor, ratingSummary } from '../data/reviews.ts';
 import { SITE } from '../data/site.ts';
 import ProductPhoto from './ProductPhoto.astro';
 import { customerPhoto } from '../lib/writing.ts';
+import { fold } from '../lib/html.ts';
 import type { Product } from '../data/catalog.ts';
 
 interface Props {
@@ -13,6 +14,8 @@ interface Props {
 const { product: p } = Astro.props;
 const list = reviewsFor(p.id);
 const sum = ratingSummary(list);
+// the newest six, then the rest on request
+const groups = [list.slice(0, 6), list.slice(6)].filter((g) => g.length);
 const mail = `mailto:${SITE.email}?subject=${encodeURIComponent(`Review: ${p.name}`)}&body=${encodeURIComponent(
   `Rating (1-5): \nYour review: \nName to show (e.g. Sam R.): \n\nAttach a photo of your print if you like!`,
 )}`;
@@ -33,21 +36,40 @@ const fmt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US'
   </div>
   {
     list.length ? (
-      <ul class="list">
-        {list.map((r) => (
-          <li class="panel">
-            <div class="top">
-              <span class="stars" style={`--r:${r.rating}`} role="img" aria-label={`${r.rating} out of 5`} />
-              <span class="tag">{fmt(r.date)}</span>
-            </div>
-            <p>{r.text}</p>
-            {r.photo && customerPhoto(r.photo, `${r.name}'s ${p.name}`) && (
-              <ProductPhoto photo={customerPhoto(r.photo, `${r.name}'s ${p.name}`)!} class="rv-photo" widths={[240, 480]} sizes="240px" />
-            )}
-            <span class="who">{r.name} · verified order</span>
-          </li>
-        ))}
-      </ul>
+      groups.map((group, n) => {
+        const ul = (
+          <ul class="list">
+            {group.map((r) => {
+              const [text, rest] = fold(r.text);
+              return (
+                <li class="panel">
+                  <div class="top">
+                    <span class="stars" style={`--r:${r.rating}`} role="img" aria-label={`${r.rating} out of 5`} />
+                    <span class="tag">{fmt(r.date)}</span>
+                  </div>
+                  <p>{text}</p>
+                  {rest && (
+                    <details class="rest">
+                      <summary>Read the rest</summary>
+                      <p>{rest}</p>
+                    </details>
+                  )}
+                  {r.photo && customerPhoto(r.photo, `${r.name}'s ${p.name}`) && (
+                    <ProductPhoto photo={customerPhoto(r.photo, `${r.name}'s ${p.name}`)!} class="rv-photo" widths={[240, 480]} sizes="240px" />
+                  )}
+                  <span class="who">{r.name} · verified order</span>
+                </li>
+              );
+            })}
+          </ul>
+        );
+        return n === 0 ? ul : (
+          <details class="older">
+            <summary>{group.length === 1 ? 'Show 1 more review' : `Show ${group.length} more reviews`}</summary>
+            {ul}
+          </details>
+        );
+      })
     ) : (
       <div class="first panel">
         <span class="stars empty" aria-hidden="true" />
@@ -97,10 +119,12 @@ const fmt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US'
     padding: 0;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    align-items: start; /* each card as tall as its own review */
     gap: 22px;
   }
   .list li {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* customers write anything, also words wider than the card */
     gap: 10px;
     padding: 18px 20px;
     align-content: start;
@@ -121,6 +145,21 @@ const fmt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US'
     border-radius: 10px;
     aspect-ratio: 4 / 3;
     object-fit: cover;
+  }
+  summary {
+    width: fit-content;
+    font-weight: 700;
+    color: var(--tone);
+    cursor: pointer;
+  }
+  .rest[open] summary {
+    display: none; /* the text simply carries on */
+  }
+  .older {
+    margin-top: 22px;
+  }
+  .older[open] summary {
+    margin-bottom: 22px;
   }
   .who {
     font: 600 0.82rem var(--font);
@@ -149,6 +188,11 @@ const fmt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US'
   @media (max-width: 43.75em) {
     .first {
       grid-template-columns: 1fr;
+    }
+  }
+  @media print {
+    .reviews:has(.first) {
+      display: none; /* nothing to read yet */
     }
   }
 </style>

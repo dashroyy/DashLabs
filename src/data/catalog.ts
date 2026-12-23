@@ -424,6 +424,16 @@ export function priceRange(product: Product): { min: number; max: number } {
   return { min, max };
 }
 
+/** Categories with something in them. An empty one disappears from the menus, filters and home page. */
+export const SHOWN_CATEGORIES = CATEGORIES.filter((c) => PRODUCTS.some((p) => p.category === c.id));
+
+const marked = PRODUCTS.filter((p) => p.featured);
+/** The products marked `featured`; the first four when none are. */
+export const FEATURED = marked.length ? marked : PRODUCTS.slice(0, 4);
+
+/** The product with the launch lab (the Pen Launcher): the home page shows it off, guides link to it. */
+export const SPOTLIGHT = PRODUCTS.find((p) => p.tool === 'launch-lab');
+
 export function priceFor(product: Product, chosen: Record<string, string> = {}): number {
   let total = product.price;
   for (const opt of product.options) {

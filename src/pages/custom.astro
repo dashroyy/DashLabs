@@ -2,12 +2,15 @@
 import Base from '../layouts/Base.astro';
 import StlQuote from '../components/StlQuote.astro';
 import { PRODUCTS } from '../data/catalog.ts';
-import { ORDER_DELIVERY, PROMISES } from '../data/site.ts';
-import { money } from '../lib/money.ts';
+import { ORDER_DELIVERY, PROMISES, mailForm } from '../data/site.ts';
+import { money, whole } from '../lib/money.ts';
 import { LAB_STATUS } from '../data/lab.ts';
 import { priceFor } from '../data/catalog.ts';
 
 const quoteable = PRODUCTS.filter((p) => p.purchase === 'quote');
+// price tables: rows from the first option, columns from the second (if there is one).
+// Without options the "from" price in the list says it all.
+const priced = quoteable.filter((p) => p.options.length);
 ---
 
 <Base cta={false}
@@ -44,7 +47,7 @@ const quoteable = PRODUCTS.filter((p) => p.purchase === 'quote');
         </p>
       </div>
 
-      <form class="panel request" data-request id="request">
+      <form class="panel request" data-request id="request" {...mailForm('Custom request')}>
         <div class="picked" data-picked hidden>
           <span class="tag">Your choices</span>
           <p><b data-picked-name></b> <span data-picked-opts></span></p>
@@ -80,7 +83,7 @@ const quoteable = PRODUCTS.filter((p) => p.purchase === 'quote');
         </div>
         <div class="field">
           <label for="budget">Budget (optional)</label>
-          <input id="budget" name="budget" type="text" placeholder="e.g. around $60" />
+          <input id="budget" name="budget" type="text" placeholder={`e.g. around ${whole(60)}`} />
         </div>
         <input type="hidden" name="options" value="" />
         {!LAB_STATUS.acceptingOrders && <p class="paused" id="paused">Requests are paused for now. What you write here is kept on this device until I'm back.</p>}
@@ -99,13 +102,13 @@ const quoteable = PRODUCTS.filter((p) => p.purchase === 'quote');
   <section class="section guide-sec">
     <div class="wrap">
       <div class="head" data-print>
-        <h2 class="h-rule">Price guide</h2>
-        <p class="muted">Starting prices. Your quote confirms the exact figure before any work begins.</p>
+        <h2 class="h-rule">{priced.length ? 'Price guide' : 'How it goes'}</h2>
+        {priced.length > 0 && <p class="muted">Starting prices. Your quote confirms the exact figure before any work begins.</p>}
       </div>
       <div class="matrices">
         {
-          quoteable.map((p) => {
-            const [rows, cols] = [p.options[0], p.options[1]];
+          priced.map((p) => {
+            const [rows, cols] = p.options;
             return (
               <div class="matrix panel" data-print>
                 <h3>
@@ -115,18 +118,18 @@ const quoteable = PRODUCTS.filter((p) => p.purchase === 'quote');
                   <thead>
                     <tr>
                       <th scope="col">{rows.label}</th>
-                      {cols.choices.map((c) => (
-                        <th scope="col">{c.label}</th>
-                      ))}
+                      {cols ? cols.choices.map((c) => <th scope="col">{c.label}</th>) : <th scope="col">From</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {rows.choices.map((r) => (
                       <tr>
                         <th scope="row">{r.label}</th>
-                        {cols.choices.map((c) => (
-                          <td>{money(priceFor(p, { [rows.id]: r.id, [cols.id]: c.id }))}</td>
-                        ))}
+                        {cols ? (
+                          cols.choices.map((c) => <td>{money(priceFor(p, { [rows.id]: r.id, [cols.id]: c.id }))}</td>)
+                        ) : (
+                          <td>{money(priceFor(p, { [rows.id]: r.id }))}</td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -365,7 +368,7 @@ const quoteable = PRODUCTS.filter((p) => p.purchase === 'quote');
   }
   .layout {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* columns may shrink below their content */
     gap: clamp(28px, 5vw, 64px);
     align-items: start;
   }
@@ -389,6 +392,7 @@ const quoteable = PRODUCTS.filter((p) => p.purchase === 'quote');
     border-bottom: 1px solid var(--line);
   }
   .types a {
+    min-width: 0;
     text-decoration: none;
   }
   .stl-sec,
@@ -500,7 +504,7 @@ const quoteable = PRODUCTS.filter((p) => p.purchase === 'quote');
   @media (max-width: 51.25em) {
     .layout,
     .two {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

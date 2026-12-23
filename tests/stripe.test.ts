@@ -3,15 +3,17 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { sessionParams, createCheckoutSession, verifyStripeSignature } from '../src/lib/stripe.ts';
 import { buildOrder } from '../src/lib/order.ts';
+import { GIFT_WRAP_PRICE } from '../src/data/site.ts';
+import { SAMPLE } from './sample.ts';
 
 const OPTS = { currency: 'USD', successUrl: 'https://x.test/order/success/?s={CHECKOUT_SESSION_ID}', cancelUrl: 'https://x.test/cart/', shipTo: ['US', 'CA'] };
 const customer = { name: 'Sam', email: 'sam@example.com', notes: 'Before Friday' };
 const order = buildOrder(
   [
-    { productId: 'orig-pen-launcher', options: { colour: 'silk' }, qty: 2 },
-    { productId: 'mto-keychain', options: { textColour: 'orange' }, qty: 1, note: 'DASH' },
+    { productId: 'pen', options: { colour: 'silk' }, qty: 2 },
+    { productId: 'keychain', options: { textColour: 'orange' }, qty: 1, note: 'DASH' },
   ],
-  undefined,
+  SAMPLE,
   new Date('2026-11-11T10:00:00Z'),
   { giftWrap: true, giftNote: 'Happy birthday' },
 );
@@ -25,7 +27,7 @@ test('stripe: line items carry server-side prices, options and personalised text
   assert.match(p.get('line_items[0][price_data][product_data][description]')!, /Silk rainbow/);
   assert.match(p.get('line_items[1][price_data][product_data][description]')!, /Text: “DASH”/);
   assert.equal(p.get('line_items[2][price_data][product_data][name]'), 'Gift wrap');
-  assert.equal(p.get('line_items[2][price_data][unit_amount]'), '300');
+  assert.equal(p.get('line_items[2][price_data][unit_amount]'), String(GIFT_WRAP_PRICE));
   assert.equal(p.get('line_items[3][quantity]'), null);
 });
 

@@ -1,4 +1,5 @@
 import { PROMISES } from '../data/site.ts';
+import { money, readMoney, SIGN } from './money.ts';
 
 // Order desk helpers (pure; tested in tests/desk.test.ts). Reads the text of an
 // order email (the customer's order request, or the "PAID order" notice) back
@@ -22,7 +23,8 @@ export interface ParsedOrder {
   shipTo: string[];
 }
 
-const PRICE_TAIL = /\s+—\s+\$[\d,]+\.\d{2}\s*$/;
+// the price that ends an item's line, in any currency: "— $24.00", "— 1.200,00 €"
+const PRICE_TAIL = /\s+—\s+[^\s\d"“”()]{0,4}\s?\d[\d.,\s’']*[^\s\d"“”()]{0,4}\s*$/;
 
 export function parseOrderText(text: string): ParsedOrder {
   const lines = text.replace(/\r/g, '').split('\n');
@@ -56,10 +58,7 @@ export function parseOrderText(text: string): ParsedOrder {
     if (!l.trim()) break;
     shipTo.push(l.trim());
   }
-  const money = (re: RegExp) => {
-    const m = re.exec(text);
-    return m ? Math.round(Number(m[1].replace(/,/g, '')) * 100) : null;
-  };
+  const amount = (label: string) => readMoney(new RegExp(`^${label}:(.*)$`, 'm').exec(text)?.[1] ?? '');
   const email = (/^Email:\s*(\S+@\S+)\s*$/m.exec(text)?.[1] ?? '').trim();
   return {
     reference,
@@ -68,8 +67,8 @@ export function parseOrderText(text: string): ParsedOrder {
     giftNote,
     name,
     email,
-    subtotal: money(/^Subtotal:\s*\$([\d,]+\.\d{2})/m),
-    paid: money(/^Total paid:\s*\$([\d,]+\.\d{2})/m),
+    subtotal: amount('Subtotal'),
+    paid: amount('Total paid'),
     shipTo,
   };
 }
@@ -86,7 +85,6 @@ export interface ReplyExtras {
 }
 
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
-const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 const firstName = (n: string) => n.trim().split(/\s+/)[0] || 'there';
 const itemList = (o: ParsedOrder) => o.items.map((i) => `${i.qty} × ${i.name}${i.detail ? ` (${i.detail})` : ''}`);
 /** "the Pen Launcher" for one item, "your order" for several */
@@ -108,9 +106,9 @@ export function replyDraft(kind: ReplyKind, o: ParsedOrder, x: ReplyExtras = {})
         '',
         ...itemList(o).map((l) => `- ${l}`),
         ...(o.gift ? ['- Gift wrap with your note'] : []),
-        o.subtotal !== null ? `- Subtotal: ${usd(o.subtotal)}` : '',
-        `- Shipping: ${ship !== null ? usd(ship) : '$[x]'}`,
-        `- Total: ${total !== null ? usd(total) : '$[x]'}`,
+        o.subtotal !== null ? `- Subtotal: ${money(o.subtotal)}` : '',
+        `- Shipping: ${ship !== null ? money(ship) : `${SIGN}[x]`}`,
+        `- Total: ${total !== null ? money(total) : `${SIGN}[x]`}`,
         '',
         `I'll send a secure invoice in a moment; you can pay by card. Printing starts as soon as it's paid, and your order should ship by ${x.shipBy?.trim() || '[date]'}.`,
         '',

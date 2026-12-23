@@ -3,6 +3,7 @@
 // GitHub can do it without installing anything: Actions → Screens → Run workflow.
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { ANY, CART, WRITTEN } from './picks.mjs';
 import { serve } from './serve.mjs';
 
 const playwright = createRequire(import.meta.url)('playwright');
@@ -10,13 +11,9 @@ const ENGINE = process.env.BROWSER || 'chromium';
 const { url } = await serve('dist');
 
 const PAGES = {
-  home: '/', shop: '/shop/', launcher: '/shop/pen-launcher/', keychain: '/shop/name-keychain/', custom: '/custom/', cart: '/cart/',
+  home: '/', shop: '/shop/', product: `/shop/${ANY.slug}/`, ...(WRITTEN && { written: `/shop/${WRITTEN.slug}/` }), custom: '/custom/', cart: '/cart/',
   gifts: '/gifts/', lab: '/lab/', pricing: '/learn/pricing/', physics: '/learn/pen-launcher-physics/', faq: '/faq/',
 };
-const CART = [
-  { productId: 'orig-pen-launcher', options: { colour: 'silk' }, qty: 2 },
-  { productId: 'mto-keychain', options: {}, qty: 1, note: 'DASH' },
-];
 const { isMobile, ...phoneSized } = playwright.devices['iPhone 13'];
 const VIEWS = {
   phone: ENGINE === 'firefox' ? phoneSized : { ...phoneSized, isMobile },
@@ -29,7 +26,7 @@ const browser = await playwright[ENGINE].launch(ENGINE === 'firefox' ? { firefox
 await Promise.all(
   Object.entries(VIEWS).map(async ([view, options]) => {
     const context = await browser.newContext(options);
-    await context.addInitScript((cart) => localStorage.setItem('dashlabs.cart.v1', JSON.stringify(cart)), CART);
+    await context.addInitScript((cart) => localStorage.setItem('dashlabs.cart.v1', JSON.stringify(cart)), CART ?? []);
     const page = await context.newPage();
     page.on('pageerror', (e) => console.log(`${ENGINE} ${view} ${page.url()}: ${e.message}`));
     for (const [name, path] of Object.entries(PAGES)) {

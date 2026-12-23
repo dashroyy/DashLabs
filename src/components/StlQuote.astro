@@ -100,6 +100,7 @@ import { QUALITIES } from '../lib/estimate.ts';
   import { estimateSolid, formatHours, QUALITIES } from '../lib/estimate.ts';
   import { fitsBed, type MeshStats } from '../lib/mesh.ts';
   import { materialById, type MaterialId } from '../data/materials.ts';
+  import { whole } from '../lib/money.ts';
 
   const root = document.querySelector<HTMLElement>('[data-stl]');
   if (root) {
@@ -137,8 +138,12 @@ import { QUALITIES } from '../lib/estimate.ts';
       if (!/\.stl$/i.test(file.name)) return warn([`“${file.name}” isn't an STL file. Export your model as .stl and try again.`]);
       if (file.size > 80 * 1024 * 1024) return warn(['That file is over 80 MB. Send it with your request instead and I’ll quote by hand.']);
       $('[data-loading]').hidden = false;
+      const L = await loadLib().catch(() => null);
+      if (!L) {
+        $('[data-loading]').hidden = true;
+        return warn(['The 3D reader couldn’t load, so your file hasn’t been opened. Check your connection and reload the page, or send the file with your request and I’ll quote it by hand.']);
+      }
       try {
-        const L = await loadLib();
         const part = L.stl.parseStl(await file.arrayBuffer());
         if (!part.stats.triangles) throw new Error('empty');
         await show(part, file.name);
@@ -168,7 +173,7 @@ import { QUALITIES } from '../lib/estimate.ts';
         qty: Number(f.get('qty')) || 1,
       };
       const r = estimateSolid({ volume: (stats.volumeMm3 * k ** 3) / 1000, area: (stats.areaMm2 * k ** 2) / 100 }, settings);
-      $('[data-total]').textContent = `$${r.total}`;
+      $('[data-total]').textContent = whole(r.total);
       $('[data-size]').textContent = `${size.x.toFixed(0)}×${size.y.toFixed(0)}×${size.z.toFixed(0)}`;
       $('[data-vol]').textContent = `${r.volume.toFixed(1)} cm³`;
       $('[data-grams]').textContent = `${r.grams.toFixed(0)} g`;
@@ -182,7 +187,7 @@ import { QUALITIES } from '../lib/estimate.ts';
       root.dataset.summary =
         `STL quote: ${fileName}\n${settings.qty} × ${size.x.toFixed(0)}×${size.y.toFixed(0)}×${size.z.toFixed(0)} mm (${Math.round(k * 100)}% scale)\n` +
         `${materialById(settings.material)!.name}, ${QUALITIES.find((q) => q.id === settings.quality)!.label}, ${inf}% infill\n` +
-        `Estimate shown: $${r.total} (${r.grams.toFixed(0)} g, ${formatHours(r.hours)})\n\n` +
+        `Estimate shown: ${whole(r.total)} (${r.grams.toFixed(0)} g, ${formatHours(r.hours)})\n\n` +
         `I'll attach the STL file to this email.`;
     };
 

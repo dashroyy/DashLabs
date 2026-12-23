@@ -19,6 +19,14 @@ export const SITE = {
   },
 };
 
+/**
+ * For an order form: what it does by itself if our script isn't running (switched off, or it
+ * couldn't load). It opens the customer's own email with their answers filled in, instead of
+ * reloading the page and losing them.   <form {...mailForm('Order: Pen Launcher')}>
+ */
+export const mailForm = (subject: string) =>
+  ({ action: `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}`, method: 'post', enctype: 'text/plain' }) as const;
+
 // How checkout behaves right now.
 //   'request' : the cart is sent as an order request (email). You confirm and invoice by hand.
 //   'stripe'  : the cart is posted to /api/checkout, which creates a Stripe Checkout Session.

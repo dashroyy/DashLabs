@@ -5,6 +5,7 @@ import Analogy from '../../components/Analogy.astro';
 import QuoteEstimator from '../../components/QuoteEstimator.astro';
 import { RATES, QUALITIES, SHAPES, DEFAULT_INPUT as IN, estimate, formatHours } from '../../lib/estimate.ts';
 import { materialById } from '../../data/materials.ts';
+import { money, whole } from '../../lib/money.ts';
 const pla = materialById('pla')!;
 const std = QUALITIES.find((q) => q.id === 'standard')!;
 // The worked example and the numbers in the text are computed from the
@@ -12,7 +13,7 @@ const std = QUALITIES.find((q) => q.id === 'standard')!;
 const W = estimate(IN);
 const shape = SHAPES.find((x) => x.id === IN.shape)!;
 const n1 = (v: number) => v.toFixed(1);
-const usd = (v: number) => `$${v.toFixed(2)}`;
+const price = (v: number) => money(v * 100);
 const base = W.cost.filament + W.cost.machine + W.cost.handling;
 const filamentShare = Math.round((W.cost.filament / W.each) * 100);
 const draftSaving = Math.round((1 - estimate({ ...IN, quality: 'draft' }).hours / W.hours) * 100);
@@ -23,7 +24,7 @@ const extraGrams = Math.round(estimate({ ...IN, infill: 0.5 }).grams - W.grams);
   <h2>Why it matters</h2>
   <p>
     People are often surprised that a palm-sized print costs more than the plastic in it. A {Math.round(W.grams)} g figurine uses about
-    {usd(W.cost.filament)} of filament, yet it ties up a printer for {formatHours(W.hours)}. Knowing where the cost goes helps you ask for the
+    {price(W.cost.filament)} of filament, yet it ties up a printer for {formatHours(W.hours)}. Knowing where the cost goes helps you ask for the
     right thing: a hollower part, a coarser layer, or a smaller size can halve the price.
   </p>
 
@@ -69,9 +70,9 @@ const extraGrams = Math.round(estimate({ ...IN, infill: 0.5 }).grams - W.grams);
 
   <p>The price then has four parts:</p>
   <ul>
-    <li><strong>Filament</strong>: grams × the spool price (PLA ≈ ${pla.pricePerKg}/kg).</li>
-    <li><strong>Machine time</strong>: hours × ${RATES.machinePerHour.toFixed(2)}/h for electricity, wear and maintenance. Usually the biggest slice.</li>
-    <li><strong>Handling</strong>: ${RATES.handling.toFixed(2)} per job for slicing, removing supports, cleanup and packing.</li>
+    <li><strong>Filament</strong>: grams × the spool price (PLA ≈ {whole(pla.pricePerKg)}/kg).</li>
+    <li><strong>Machine time</strong>: hours × {price(RATES.machinePerHour)}/h for electricity, wear and maintenance. Usually the biggest slice.</li>
+    <li><strong>Handling</strong>: {price(RATES.handling)} per job for slicing, removing supports, cleanup and packing.</li>
     <li><strong>Margin</strong>: {RATES.margin * 100}% on top, which pays for failed prints, design time and keeping the lab running.</li>
   </ul>
 
@@ -88,11 +89,11 @@ const extraGrams = Math.round(estimate({ ...IN, infill: 0.5 }).grams - W.grams);
       { k: 'Infill', expr: `${Math.round(IN.infill * 100)}% × (${Math.round(W.volume)} − ${n1(W.shell)}) cm³`, r: `${n1(W.material - W.shell)} cm³` },
       { k: 'Plastic', expr: `${n1(W.shell)} + ${n1(W.material - W.shell)} = ${n1(W.material)} cm³ × ${pla.density} g/cm³`, r: `${n1(W.grams)} g` },
       { k: 'Print time', expr: `${n1(W.grams)} g ÷ ${std.gramsPerHour} g/h (standard, 0.20 mm)`, r: formatHours(W.hours) },
-      { k: 'Filament', expr: `${(W.grams / 1000).toFixed(4)} kg × $${pla.pricePerKg}/kg`, r: usd(W.cost.filament), gap: true },
-      { k: 'Machine', expr: `${W.hours.toFixed(2)} h × $${RATES.machinePerHour.toFixed(2)}/h`, r: usd(W.cost.machine) },
-      { k: 'Handling', r: usd(W.cost.handling) },
-      { k: 'Margin', expr: `${Math.round(RATES.margin * 100)}% × ${usd(base)}`, r: usd(W.cost.margin) },
-      { k: 'Price', expr: `${usd(W.each)} → rounded up`, r: `$${W.total}`, gap: true },
+      { k: 'Filament', expr: `${(W.grams / 1000).toFixed(4)} kg × ${whole(pla.pricePerKg)}/kg`, r: price(W.cost.filament), gap: true },
+      { k: 'Machine', expr: `${W.hours.toFixed(2)} h × ${price(RATES.machinePerHour)}/h`, r: price(W.cost.machine) },
+      { k: 'Handling', r: price(W.cost.handling) },
+      { k: 'Margin', expr: `${Math.round(RATES.margin * 100)}% × ${price(base)}`, r: price(W.cost.margin) },
+      { k: 'Price', expr: `${price(W.each)} → rounded up`, r: whole(W.total), gap: true },
     ]}
   />
   <p>
